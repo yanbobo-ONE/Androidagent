@@ -3,9 +3,13 @@ package com.yanbo.faketicket.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yanbo.faketicket.data.InMemoryTicketRepository
+import com.yanbo.faketicket.data.InventoryStore
 import com.yanbo.faketicket.data.TicketRepository
 import com.yanbo.faketicket.domain.model.OrderDraft
 import com.yanbo.faketicket.domain.model.PaymentResult
+import com.yanbo.faketicket.scenario.FakeTicketScenario
+import com.yanbo.faketicket.scenario.ScenarioController
+import com.yanbo.faketicket.scenario.ScenarioState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,11 +17,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class FakeTicketViewModel(
-    private val repository: TicketRepository = InMemoryTicketRepository()
+    private val repository: TicketRepository = InMemoryTicketRepository(),
+    private val inventoryStore: InventoryStore = InventoryStore(),
+    private val scenarioController: ScenarioController = ScenarioController()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FakeTicketUiState())
     val uiState: StateFlow<FakeTicketUiState> = _uiState.asStateFlow()
+
+    val scenarioState: StateFlow<ScenarioState> = scenarioController.scenarioState
 
     fun onEvent(event: FakeTicketUiEvent) {
         when (event) {
@@ -197,6 +205,7 @@ class FakeTicketViewModel(
         _uiState.update {
             FakeTicketUiState()
         }
+        scenarioController.reset()
     }
 
     private fun back() {
@@ -211,5 +220,13 @@ class FakeTicketViewModel(
                 else -> state.copy(currentRoute = "home")
             }
         }
+    }
+
+    fun setScenario(scenario: FakeTicketScenario) {
+        scenarioController.setScenario(scenario)
+    }
+
+    fun resetScenario() {
+        scenarioController.reset()
     }
 }
