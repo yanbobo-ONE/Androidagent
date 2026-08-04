@@ -15,10 +15,12 @@ class RoomTaskConfigRepository(
     private val dao: AgentTaskDao
 ) : TaskConfigRepository {
     override fun observeConfig(): Flow<AgentTaskConfig?> =
-        dao.observeTask().map { it?.toConfig() }
+        kotlinx.coroutines.flow.flow {
+            emit(dao.getTask()?.toConfig())
+        }
 
     override suspend fun saveConfig(config: AgentTaskConfig) {
-        dao.saveTask(config.toEntity())
+        dao.insert(config.toEntity())
     }
 
     private fun AgentTaskEntity.toConfig() = AgentTaskConfig(
