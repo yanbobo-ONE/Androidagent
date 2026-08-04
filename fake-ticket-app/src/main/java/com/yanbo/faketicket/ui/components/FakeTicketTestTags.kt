@@ -1,0 +1,51 @@
+package com.yanbo.faketicket.ui.components
+
+object FakeTicketTestTags {
+    const val ROOT = "fake_ticket_app_root"
+    const val PAGE_HOME = "page_home"
+    const val PAGE_SEARCH = "page_search"
+    const val PAGE_SEARCH_RESULTS = "page_search_results"
+    const val PAGE_DETAIL = "page_detail"
+    const val PAGE_WAIT_SALE = "page_wait_sale"
+    const val PAGE_BUY_READY = "page_buy_ready"
+    const val PAGE_TICKET_SELECT = "page_ticket_select"
+    const val PAGE_ORDER_CONFIRM = "page_order_confirm"
+    const val PAGE_PAYMENT = "page_payment"
+    const val PAGE_SUCCESS = "page_success"
+    const val PAGE_SOLD_OUT = "page_sold_out"
+    const val PAGE_NETWORK_ERROR = "page_network_error"
+    const val PAGE_LOGIN_REQUIRED = "page_login_required"
+
+    const val ACTION_OPEN_SEARCH = "action_open_search"
+    const val INPUT_SEARCH = "input_search"
+    const val ACTION_SUBMIT_SEARCH = "action_submit_search"
+    const val LIST_SEARCH_RESULTS = "list_search_results"
+    const val RESULT_CONCERT_JAY = "result_concert_jay"
+    const val ACTION_ENTER_SALE = "action_enter_sale"
+    const val ACTION_BUY = "action_buy"
+    const val OPTION_PRICE_580 = "option_price_580"
+    const val OPTION_PRICE_880 = "option_price_880"
+    const val QUANTITY_DECREASE = "quantity_decrease"
+    const val QUANTITY_VALUE = "quantity_value"
+    const val QUANTITY_INCREASE = "quantity_increase"
+    const val ACTION_CONFIRM_TICKET = "action_confirm_ticket"
+    const val TEXT_ORDER_SUMMARY = "text_order_summary"
+    const val ACTION_SUBMIT_ORDER = "action_submit_order"
+    const val TEXT_PAYMENT_DISCLAIMER = "text_payment_disclaimer"
+    const val ACTION_PAY = "action_pay"
+    const val TEXT_ORDER_NUMBER = "text_order_number"
+    const val ACTION_BACK_HOME = "action_back_home"
+    const val TEXT_SALE_COUNTDOWN = "text_sale_countdown"
+    const val ACTION_RETRY_NETWORK = "action_retry_network"
+    const val ACTION_RELOGIN = "action_relogin"
+    const val DIALOG_BLOCKING = "dialog_blocking"
+    const val ACTION_DISMISS_DIALOG = "action_dismiss_dialog"
+    const val SCENARIO_CONTROL = "scenario_control"
+    const val ACTION_RESET_SCENARIO = "action_reset_scenario"
+    const val ACTION_BACK = "action_back"
+}
+
+data class BlockingDialogState(
+    val isVisible: Boolean = false,
+    val message: String = ""
+)
