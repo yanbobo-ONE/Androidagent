@@ -87,6 +87,10 @@ enum class AgentState {
     FAILED, FINISHED
 }
 
+enum class ExecutableEligibility { EXECUTABLE, AUDIT_ONLY }
+
+const val MIN_EXECUTABLE_OCR_CONFIDENCE: Float = 0.85f
+
 data class ActionSummary(
     val actionId: String,
     val type: String,
