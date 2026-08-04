@@ -23,20 +23,29 @@ interface CapabilityChecker {
 }
 
 class AndroidCapabilityChecker(
-    private val enabledServices: List<String> = emptyList()
+    private val enabledServices: List<String> = emptyList(),
+    private val screenCaptureGranted: Boolean = false
 ) : CapabilityChecker {
     private val targetComponent = "com.yanbo.androidagent/com.yanbo.androidagent.accessibility.AgentAccessibilityService"
 
     override fun check(): CapabilitySnapshot {
         val capabilities = mapOf(
             AgentCapability.ACCESSIBILITY to checkAccessibility(),
-            AgentCapability.SCREEN_CAPTURE to CapabilityStatus.NOT_AVAILABLE_YET
+            AgentCapability.SCREEN_CAPTURE to checkScreenCapture()
         )
         return CapabilitySnapshot(capabilities)
     }
 
     private fun checkAccessibility(): CapabilityStatus {
         return if (enabledServices.contains(targetComponent)) {
+            CapabilityStatus.GRANTED
+        } else {
+            CapabilityStatus.REQUIRED
+        }
+    }
+
+    private fun checkScreenCapture(): CapabilityStatus {
+        return if (screenCaptureGranted) {
             CapabilityStatus.GRANTED
         } else {
             CapabilityStatus.REQUIRED
