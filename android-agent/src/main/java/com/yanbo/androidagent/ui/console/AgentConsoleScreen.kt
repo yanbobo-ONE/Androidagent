@@ -34,6 +34,7 @@ import com.yanbo.androidagent.domain.config.AgentTaskConfig
 @Composable
 fun AgentConsoleScreen(
     modifier: Modifier = Modifier,
+    onOpenAccessibilitySettings: () -> Unit = {},
     viewModel: AgentConsoleViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -280,7 +281,7 @@ fun AgentConsoleScreen(
         }
 
         Button(
-            onClick = { /* Open accessibility settings */ },
+            onClick = onOpenAccessibilitySettings,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("action_open_accessibility_settings")

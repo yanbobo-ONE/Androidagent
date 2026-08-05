@@ -30,8 +30,9 @@ class PackageManagerSigningCertificateReader(private val context: android.conten
     fun readSha256(packageName: String): String? {
         return try {
             val pm = context.packageManager
-            val info = pm.getPackageInfo(packageName, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES)
-            val signatures = info.signingInfo?.apkContentsSigners
+            @Suppress("DEPRECATION")
+            val info = pm.getPackageInfo(packageName, android.content.pm.PackageManager.GET_SIGNATURES)
+            val signatures = info.signatures
             signatures?.firstOrNull()?.let { sig ->
                 val digest = java.security.MessageDigest.getInstance("SHA-256")
                 digest.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }

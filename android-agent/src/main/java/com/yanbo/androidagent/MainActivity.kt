@@ -1,6 +1,8 @@
 package com.yanbo.androidagent
 
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,9 +17,15 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.yanbo.androidagent.ui.console.AgentConsoleScreen
 
 class MainActivity : ComponentActivity() {
+
+    companion object {
+        var appContext: MainActivity? = null
+    }
+
     @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        appContext = this
         enableEdgeToEdge()
         setContent {
             Scaffold(
@@ -29,9 +37,17 @@ class MainActivity : ComponentActivity() {
                 AgentConsoleScreen(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
+                        .padding(innerPadding),
+                    onOpenAccessibilitySettings = {
+                        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    }
                 )
             }
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        appContext = null
     }
 }
