@@ -26,25 +26,27 @@ class RunReplayReader {
     fun read(eventsFile: File): ReplayReport {
         val errors = mutableListOf<String>()
         val events = mutableListOf<ReplayEvent>()
-        var sequence = 0L
+        var maxSequence = 0L
 
         if (!eventsFile.exists()) {
             return ReplayReport("", 0, false, listOf("File not found: ${eventsFile.absolutePath}"))
         }
 
-        eventsFile.readLines().forEachIndexed { index, line ->
-            try {
-                val json = JSONObject(line)
-                val seq = json.getLong("sequence")
-                if (seq != sequence + 1 && sequence != 0L) {
-                    errors.add("Sequence gap at line ${index + 1}: expected ${sequence + 1}, got $seq")
+        eventsFile.readLines()
+            .filter { it.isNotBlank() }
+            .forEachIndexed { index, line ->
+                try {
+                    val json = JSONObject(line)
+                    val seq = json.getLong("sequence")
+                    if (seq <= maxSequence) {
+                        errors.add("Sequence gap at line ${index + 1}: expected > $maxSequence, got $seq")
+                    }
+                    maxSequence = seq
+                    events.add(parseEvent(json))
+                } catch (e: Exception) {
+                    errors.add("Parse error at line ${index + 1}: ${e.message}")
                 }
-                sequence = seq
-                events.add(parseEvent(json))
-            } catch (e: Exception) {
-                errors.add("Parse error at line ${index + 1}: ${e.message}")
             }
-        }
 
         return ReplayReport(
             runId = events.firstOrNull()?.runId ?: "",
@@ -55,7 +57,7 @@ class RunReplayReader {
     }
 
     private fun parseEvent(json: JSONObject): ReplayEvent {
-        val payload = json.optJSONObject("payload")
+        val payload = if (json.has("payload") && !json.isNull("payload")) json.optJSONObject("payload") else null
         val data = mutableMapOf<String, Any?>()
         if (payload != null) {
             val keys = payload.keys()
@@ -66,14 +68,14 @@ class RunReplayReader {
         }
 
         return ReplayEvent(
-            schemaVersion = json.getInt("schemaVersion"),
-            sequence = json.getLong("sequence"),
-            runId = json.getString("runId"),
-            timestampEpochMs = json.getLong("timestampEpochMs"),
-            elapsedRealtimeMs = json.getLong("elapsedRealtimeMs"),
-            eventType = json.getString("eventType"),
-            foregroundPackage = if (json.has("foregroundPackage")) json.getString("foregroundPackage") else null,
-            state = if (json.has("state")) json.getString("state") else null,
+            schemaVersion = json.optInt("schemaVersion", 1),
+            sequence = json.optLong("sequence"),
+            runId = json.optString("runId", ""),
+            timestampEpochMs = json.optLong("timestampEpochMs", 0),
+            elapsedRealtimeMs = json.optLong("elapsedRealtimeMs", 0),
+            eventType = json.optString("eventType", ""),
+            foregroundPackage = if (json.has("foregroundPackage") && !json.isNull("foregroundPackage")) json.optString("foregroundPackage") else null,
+            state = if (json.has("state") && !json.isNull("state")) json.optString("state") else null,
             data = data
         )
     }
