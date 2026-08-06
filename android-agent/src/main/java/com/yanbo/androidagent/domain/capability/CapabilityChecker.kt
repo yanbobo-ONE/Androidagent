@@ -1,5 +1,9 @@
 package com.yanbo.androidagent.domain.capability
 
+import android.content.Context
+import android.provider.Settings
+import android.text.TextUtils.SimpleStringSplitter
+
 enum class AgentCapability {
     ACCESSIBILITY,
     SCREEN_CAPTURE
@@ -23,32 +27,55 @@ interface CapabilityChecker {
 }
 
 class AndroidCapabilityChecker(
-    private val enabledServices: List<String> = emptyList(),
-    private val screenCaptureGranted: Boolean = false
+    private val context: Context
 ) : CapabilityChecker {
-    private val targetComponent = "com.yanbo.androidagent/com.yanbo.androidagent.accessibility.AgentAccessibilityService"
+
+    private val targetPackage = "com.yanbo.androidagent"
 
     override fun check(): CapabilitySnapshot {
         val capabilities = mapOf(
             AgentCapability.ACCESSIBILITY to checkAccessibility(),
-            AgentCapability.SCREEN_CAPTURE to checkScreenCapture()
+            AgentCapability.SCREEN_CAPTURE to CapabilityStatus.NOT_AVAILABLE_YET
         )
         return CapabilitySnapshot(capabilities)
     }
 
     private fun checkAccessibility(): CapabilityStatus {
-        return if (enabledServices.contains(targetComponent)) {
-            CapabilityStatus.GRANTED
-        } else {
+        return try {
+            val enabled = isAccessibilityEnabled()
+            val hasOurService = isOurServiceEnabled()
+            if (enabled && hasOurService) {
+                CapabilityStatus.GRANTED
+            } else {
+                CapabilityStatus.REQUIRED
+            }
+        } catch (_: Exception) {
             CapabilityStatus.REQUIRED
         }
     }
 
-    private fun checkScreenCapture(): CapabilityStatus {
-        return if (screenCaptureGranted) {
-            CapabilityStatus.GRANTED
-        } else {
-            CapabilityStatus.REQUIRED
+    private fun isAccessibilityEnabled(): Boolean {
+        val enabled = Settings.Secure.getInt(
+            context.contentResolver,
+            Settings.Secure.ACCESSIBILITY_ENABLED, 0
+        )
+        return enabled == 1
+    }
+
+    private fun isOurServiceEnabled(): Boolean {
+        val raw = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+
+        val splitter = SimpleStringSplitter(':')
+        splitter.setString(raw)
+        while (splitter.hasNext()) {
+            val name = splitter.next()
+            if (name.equals("$targetPackage/$targetPackage.accessibility.AgentAccessibilityService", ignoreCase = true)) {
+                return true
+            }
         }
+        return false
     }
 }

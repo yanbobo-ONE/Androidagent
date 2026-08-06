@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yanbo.androidagent.domain.capability.CapabilityStatus
 import com.yanbo.androidagent.domain.config.AgentTaskConfig
 
@@ -34,8 +33,8 @@ import com.yanbo.androidagent.domain.config.AgentTaskConfig
 @Composable
 fun AgentConsoleScreen(
     modifier: Modifier = Modifier,
-    onOpenAccessibilitySettings: () -> Unit = {},
-    viewModel: AgentConsoleViewModel = viewModel()
+    viewModel: AgentConsoleViewModel,
+    onOpenAccessibilitySettings: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -291,7 +290,6 @@ fun AgentConsoleScreen(
 
         Button(
             onClick = { viewModel.startTask() },
-            enabled = state.canStart,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("action_start_task")

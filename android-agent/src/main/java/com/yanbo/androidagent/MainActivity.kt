@@ -14,18 +14,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import com.yanbo.androidagent.domain.capability.AndroidCapabilityChecker
 import com.yanbo.androidagent.ui.console.AgentConsoleScreen
+import com.yanbo.androidagent.ui.console.AgentConsoleViewModel
 
 class MainActivity : ComponentActivity() {
 
     companion object {
-        var appContext: MainActivity? = null
+        var instance: MainActivity? = null
+            private set
     }
+
+    private lateinit var viewModel: AgentConsoleViewModel
 
     @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        appContext = this
+        instance = this
+
+        val capabilityChecker = AndroidCapabilityChecker(this)
+        viewModel = AgentConsoleViewModel(capabilityChecker)
+
         enableEdgeToEdge()
         setContent {
             Scaffold(
@@ -38,6 +47,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
+                    viewModel = viewModel,
                     onOpenAccessibilitySettings = {
                         startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     }
@@ -48,6 +58,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        appContext = null
+        instance = null
     }
 }
