@@ -106,4 +106,43 @@ class AgentAccessibilityService : AccessibilityService() {
             is AgentAction.Fail -> ActionResult.Success
         }
     }
+
+    fun captureBitmap(): android.graphics.Bitmap? {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return null
+        var result: android.graphics.Bitmap? = null
+        val latch = java.util.concurrent.CountDownLatch(1)
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+        mainHandler.post {
+            try {
+                takeScreenshot(
+                    android.view.Display.DEFAULT_DISPLAY,
+                    mainExecutor,
+                    object : AccessibilityService.TakeScreenshotCallback {
+                        override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
+                            try {
+                                result = android.graphics.Bitmap.wrapHardwareBuffer(
+                                    screenshot.hardwareBuffer,
+                                    screenshot.colorSpace
+                                )
+                            } catch (_: Exception) {
+                                result = null
+                            } finally {
+                                latch.countDown()
+                            }
+                        }
+                        override fun onFailure(errorCode: Int) {
+                            result = null
+                            latch.countDown()
+                        }
+                    }
+                )
+            } catch (_: Exception) {
+                latch.countDown()
+            }
+        }
+
+        latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
+        return result
+    }
 }

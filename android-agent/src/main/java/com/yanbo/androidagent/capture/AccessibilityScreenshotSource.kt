@@ -5,24 +5,12 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.view.Display
 import com.yanbo.androidagent.model.DisplaySnapshot
 import com.yanbo.androidagent.model.ScreenFrame
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.UUID
-
-sealed interface ScreenCaptureResult {
-    data class Success(val frame: ScreenFrame) : ScreenCaptureResult
-    data class Rejected(val reason: String, val message: String) : ScreenCaptureResult
-    data class Failure(val code: String, val recoverable: Boolean, val message: String) : ScreenCaptureResult
-}
-
-interface ScreenCaptureSource {
-    suspend fun capture(observationId: String, display: DisplaySnapshot): ScreenCaptureResult
-    fun close() {}
-}
 
 class AccessibilityScreenshotSource(
     private val service: AccessibilityService
@@ -56,72 +44,44 @@ class AccessibilityScreenshotSource(
         val latch = java.util.concurrent.CountDownLatch(1)
         val mainHandler = Handler(Looper.getMainLooper())
 
-        try {
-            mainHandler.post {
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        @Suppress("DEPRECATION")
-                        service.takeScreenshot(
-                            Display.DEFAULT_DISPLAY,
-                            service.mainExecutor,
-                            @Suppress("DEPRECATION")
-                            object : AccessibilityService.TakeScreenshotCallback {
-                                override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
-                                    try {
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                                            val hardwareBuffer = screenshot.hardwareBuffer
-                                            val colorSpace = screenshot.colorSpace
-                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                                result = Bitmap.wrapHardwareBuffer(hardwareBuffer, colorSpace)
-                                            }
-                                        }
-                                    } catch (_: Exception) {
-                                        result = null
-                                    } finally {
-                                        latch.countDown()
-                                    }
-                                }
-
-                                override fun onFailure(errorCode: Int) {
-                                    result = null
-                                    latch.countDown()
-                                }
+        mainHandler.post {
+            try {
+                service.takeScreenshot(
+                    android.view.Display.DEFAULT_DISPLAY,
+                    service.mainExecutor,
+                    object : AccessibilityService.TakeScreenshotCallback {
+                        override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
+                            try {
+                                result = Bitmap.wrapHardwareBuffer(screenshot.hardwareBuffer, screenshot.colorSpace)
+                            } catch (_: Exception) {
+                                result = null
+                            } finally {
+                                latch.countDown()
                             }
-                        )
-                    } else {
-                        latch.countDown()
+                        }
+                        override fun onFailure(errorCode: Int) {
+                            result = null
+                            latch.countDown()
+                        }
                     }
-                } catch (_: Exception) {
-                    latch.countDown()
-                }
+                )
+            } catch (_: Exception) {
+                latch.countDown()
             }
-        } catch (_: Exception) {
-            latch.countDown()
         }
 
         latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
         return result
     }
 
-    private fun encodeFrame(
-        observationId: String,
-        bitmap: Bitmap,
-        display: DisplaySnapshot,
-        source: String
-    ): ScreenCaptureResult {
+    private fun encodeFrame(observationId: String, bitmap: Bitmap, display: DisplaySnapshot, source: String): ScreenCaptureResult {
         return try {
             val frameId = UUID.randomUUID().toString()
-            val file = File(createTempDir(), "$frameId.webp")
+            val file = File(createTempDir(), "$frameId.png")
 
             FileOutputStream(file).use { out ->
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, out)
-                } else {
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-                }
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             }
-
-            val sha256 = computeSha256(file)
 
             val frame = ScreenFrame(
                 frameId = frameId,
@@ -130,7 +90,7 @@ class AccessibilityScreenshotSource(
                 capturedAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime(),
                 captureMethod = source,
                 privateRelativePath = file.absolutePath,
-                sha256 = sha256,
+                sha256 = computeSha256(file),
                 isValid = true
             )
 
@@ -143,7 +103,7 @@ class AccessibilityScreenshotSource(
     }
 
     private fun createTempDir(): File {
-        val dir = File(service.filesDir, "temp_screenshots")
+        val dir = File(service.filesDir, "screenshots")
         if (!dir.exists()) dir.mkdirs()
         return dir
     }

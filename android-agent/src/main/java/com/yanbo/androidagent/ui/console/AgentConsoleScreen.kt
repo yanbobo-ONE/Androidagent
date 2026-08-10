@@ -261,7 +261,7 @@ fun AgentConsoleScreen(
                         when (state.capabilitySnapshot.statusOf(com.yanbo.androidagent.domain.capability.AgentCapability.SCREEN_CAPTURE)) {
                             CapabilityStatus.GRANTED -> "已授权"
                             CapabilityStatus.REQUIRED -> "需要授权"
-                            CapabilityStatus.NOT_AVAILABLE_YET -> "暂不可用 (阶段 07 接入)"
+                            CapabilityStatus.NOT_AVAILABLE_YET -> "暂不可用"
                         },
                         modifier = Modifier.testTag("status_screen_capture")
                     )

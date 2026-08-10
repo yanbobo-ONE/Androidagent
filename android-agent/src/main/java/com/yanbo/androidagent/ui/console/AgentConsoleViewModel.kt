@@ -1,5 +1,6 @@
 package com.yanbo.androidagent.ui.console
 
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yanbo.androidagent.accessibility.ActionResult
@@ -88,63 +89,83 @@ class AgentConsoleViewModel(
         var completed = false
         var stepCount = 0
 
+        _uiState.update { it.copy(startBlockReason = "等待无障碍服务连接...") }
+        var service: AgentAccessibilityService? = null
+        for (i in 0..30) {
+            service = AgentAccessibilityService.instance
+            if (service != null) break
+            _uiState.update { it.copy(startBlockReason = "等待无障碍服务连接... (${i+1}/30)") }
+            delay(1000)
+        }
+
+        if (service == null) {
+            _uiState.update { it.copy(startBlockReason = "无障碍服务未连接，请在系统设置中启用") }
+            _taskStatus.value = TaskStatus.Error("无障碍服务未连接")
+            return
+        }
+
+        _uiState.update { it.copy(startBlockReason = "服务已连接，开始自动化...") }
+        delay(500)
+
         while (!completed && stepCount < 50) {
             stepCount++
 
-            val service = AgentAccessibilityService.instance
-            if (service == null) {
-                _uiState.update { it.copy(startBlockReason = "无障碍服务未连接，等待中...") }
-                delay(2000)
-                continue
-            }
-
-            val root = service.rootInActiveWindow
-            if (root == null) {
-                _uiState.update { it.copy(startBlockReason = "等待获取屏幕内容...") }
-                delay(2000)
-                continue
-            }
-
             try {
-                val snapshot = service.mapRootToSnapshots(root)
-
-                val observation = Observation(
-                    observationId = "obs-$stepCount",
-                    runId = "run-${System.currentTimeMillis()}",
-                    capturedAtEpochMs = System.currentTimeMillis(),
-                    capturedAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime(),
-                    foregroundPackage = root.packageName?.toString(),
-                    activityName = "",
-                    display = com.yanbo.androidagent.model.DisplaySnapshot(
-                        displayId = 0,
-                        widthPx = 1080,
-                        heightPx = 2400,
-                        densityDpi = 420,
-                        rotation = com.yanbo.androidagent.model.ScreenRotation.ROTATION_0
-                    ),
-                    accessibilityNodes = snapshot,
-                    ocrTextBlocks = emptyList(),
-                    detectedState = com.yanbo.androidagent.model.AgentState.UNKNOWN
-                )
-
-                val decision = decisionProvider.decide(observation)
-                if (decision.candidateAction != null) {
-                    val result = service.executeAction(decision.candidateAction)
-                    _uiState.update {
-                        it.copy(startBlockReason = "步骤 $stepCount: ${decision.reason}")
-                    }
-                    when (result) {
-                        is com.yanbo.androidagent.accessibility.ActionResult.Success -> delay(1500)
-                        is com.yanbo.androidagent.accessibility.ActionResult.Rejected -> delay(500)
-                        is com.yanbo.androidagent.accessibility.ActionResult.Failed -> delay(500)
-                        else -> delay(500)
-                    }
-                } else {
-                    _uiState.update { it.copy(startBlockReason = "步骤 $stepCount: ${decision.reason}") }
-                    delay(1000)
+                val root = service.rootInActiveWindow
+                if (root == null) {
+                    _uiState.update { it.copy(startBlockReason = "步骤 $stepCount: 等待屏幕内容...") }
+                    delay(2000)
+                    continue
                 }
-            } finally {
-                root.recycle()
+
+                try {
+                    val snapshot = service.mapRootToSnapshots(root)
+                    val detectedState = detectPageState(snapshot, root.packageName?.toString())
+                    val foregroundPackage = root.packageName?.toString()
+
+                    val observation = Observation(
+                        observationId = "obs-$stepCount",
+                        runId = "run-${System.currentTimeMillis()}",
+                        capturedAtEpochMs = System.currentTimeMillis(),
+                        capturedAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime(),
+                        foregroundPackage = foregroundPackage,
+                        activityName = "",
+                        display = com.yanbo.androidagent.model.DisplaySnapshot(
+                            displayId = 0,
+                            widthPx = 1080,
+                            heightPx = 2400,
+                            densityDpi = 420,
+                            rotation = com.yanbo.androidagent.model.ScreenRotation.ROTATION_0
+                        ),
+                        accessibilityNodes = snapshot,
+                        ocrTextBlocks = emptyList(),
+                        detectedState = detectedState
+                    )
+
+                    val decision = decisionProvider.decide(observation)
+                    if (decision.candidateAction != null) {
+                        val result = service.executeAction(decision.candidateAction)
+                        _uiState.update {
+                            it.copy(startBlockReason = "步骤 $stepCount: ${decision.reason} [$foregroundPackage]")
+                        }
+                        when (result) {
+                            is ActionResult.Success -> delay(1500)
+                            is ActionResult.Rejected -> delay(500)
+                            is ActionResult.Failed -> delay(500)
+                            else -> delay(500)
+                        }
+                    } else {
+                        _uiState.update {
+                            it.copy(startBlockReason = "步骤 $stepCount: ${decision.reason} [$detectedState]")
+                        }
+                        delay(1000)
+                    }
+                } finally {
+                    root.recycle()
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(startBlockReason = "步骤 $stepCount: 错误 - ${e.message}") }
+                delay(1000)
             }
 
             if (stepCount >= 50) {
@@ -156,6 +177,26 @@ class AgentConsoleViewModel(
         if (completed) {
             _taskStatus.value = TaskStatus.Completed
             _uiState.update { it.copy(startBlockReason = "任务完成") }
+        }
+    }
+
+    private fun detectPageState(snapshot: List<com.yanbo.androidagent.model.AccessibilityNodeSnapshot>, packageName: String?): com.yanbo.androidagent.model.AgentState {
+        val ids = snapshot.mapNotNull { it.semanticId }.toSet()
+        return when {
+            ids.contains("page_home") -> com.yanbo.androidagent.model.AgentState.HOME
+            ids.contains("page_search") -> com.yanbo.androidagent.model.AgentState.SEARCH
+            ids.contains("page_search_results") -> com.yanbo.androidagent.model.AgentState.SEARCH_RESULTS
+            ids.contains("page_detail") -> com.yanbo.androidagent.model.AgentState.DETAIL
+            ids.contains("page_wait_sale") -> com.yanbo.androidagent.model.AgentState.WAIT_SALE
+            ids.contains("page_buy_ready") -> com.yanbo.androidagent.model.AgentState.BUY_READY
+            ids.contains("page_ticket_select") -> com.yanbo.androidagent.model.AgentState.TICKET_SELECT
+            ids.contains("page_order_confirm") -> com.yanbo.androidagent.model.AgentState.ORDER_CONFIRM
+            ids.contains("page_payment") -> com.yanbo.androidagent.model.AgentState.PAYMENT
+            ids.contains("page_success") -> com.yanbo.androidagent.model.AgentState.SUCCESS
+            ids.contains("page_sold_out") -> com.yanbo.androidagent.model.AgentState.SOLD_OUT
+            ids.contains("page_network_error") -> com.yanbo.androidagent.model.AgentState.NETWORK_ERROR
+            ids.contains("page_login_required") -> com.yanbo.androidagent.model.AgentState.LOGIN_REQUIRED
+            else -> com.yanbo.androidagent.model.AgentState.UNKNOWN
         }
     }
 }

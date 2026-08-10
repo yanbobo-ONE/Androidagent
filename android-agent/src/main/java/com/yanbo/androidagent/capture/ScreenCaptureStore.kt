@@ -1,6 +1,43 @@
 package com.yanbo.androidagent.capture
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.PixelFormat
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.Image
+import android.media.ImageReader
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.DisplayMetrics
+import android.view.Display
+import android.view.WindowManager
+import com.yanbo.androidagent.model.DisplaySnapshot
+import com.yanbo.androidagent.model.ScreenFrame
 import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
+import java.util.UUID
+
+sealed interface ScreenCaptureResult {
+    data class Success(val frame: ScreenFrame) : ScreenCaptureResult
+    data class Rejected(val reason: String, val message: String) : ScreenCaptureResult
+    data class Failure(val code: String, val recoverable: Boolean, val message: String) : ScreenCaptureResult
+}
+
+sealed interface ScreenCaptureRejection {
+    data object PermissionRequired : ScreenCaptureRejection
+    data object WrongForegroundPackage : ScreenCaptureRejection
+    data object NoDisplay : ScreenCaptureRejection
+}
+
+interface ScreenCaptureSource : AutoCloseable {
+    suspend fun capture(observationId: String, display: DisplaySnapshot): ScreenCaptureResult
+}
 
 class ScreenCaptureCoordinator(
     private val sources: List<ScreenCaptureSource> = emptyList(),
@@ -8,10 +45,11 @@ class ScreenCaptureCoordinator(
 ) {
     private val capturing = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    suspend fun capture(observationId: String, display: com.yanbo.androidagent.model.DisplaySnapshot): ScreenCaptureResult {
+    suspend fun capture(observationId: String, display: DisplaySnapshot): ScreenCaptureResult {
         if (!capturing.compareAndSet(false, true)) {
             return ScreenCaptureResult.Rejected("BUSY", "已有截图请求进行中")
         }
+
         try {
             for (source in sources) {
                 val result = source.capture(observationId, display)
@@ -40,10 +78,10 @@ class ScreenFrameStore(
     private val maxFrames: Int = 50,
     private val maxBytes: Long = 100 * 1024 * 1024
 ) {
-    private val frames = mutableListOf<com.yanbo.androidagent.model.ScreenFrame>()
+    private val frames = mutableListOf<ScreenFrame>()
     private var closed = false
 
-    fun store(frame: com.yanbo.androidagent.model.ScreenFrame) {
+    fun store(frame: ScreenFrame) {
         if (closed) return
         synchronized(frames) {
             frames.add(frame)
@@ -59,6 +97,7 @@ class ScreenFrameStore(
                 deleteFile(oldest.privateRelativePath)
             } else break
         }
+
         var totalBytes = frames.sumOf { it.privateRelativePath?.length?.toLong() ?: 0L }
         while (totalBytes > maxBytes && frames.isNotEmpty()) {
             val oldest = frames.firstOrNull { !it.isValid } ?: frames.firstOrNull()
