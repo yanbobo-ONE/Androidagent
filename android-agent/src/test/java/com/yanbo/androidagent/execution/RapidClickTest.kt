@@ -64,4 +64,32 @@ class RapidClickConfigTest {
             RapidClickConfig(targetFreshnessMs = 50)
         }
     }
+
+    @Test
+    fun `maxClickCount below 1 fails`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RapidClickConfig(maxClickCount = 0)
+        }
+    }
+
+    @Test
+    fun `maxDurationMs below 1000 fails`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RapidClickConfig(maxDurationMs = 999)
+        }
+    }
+
+    @Test
+    fun `taskTimeoutMs above 300000 fails`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RapidClickConfig(taskTimeoutMs = 300001)
+        }
+    }
+
+    @Test
+    fun `targetFreshnessMs above 1000 fails`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RapidClickConfig(targetFreshnessMs = 1001)
+        }
+    }
 }

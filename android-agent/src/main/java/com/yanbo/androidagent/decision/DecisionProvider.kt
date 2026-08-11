@@ -6,13 +6,15 @@ import com.yanbo.androidagent.model.Observation
 
 interface DecisionProvider {
     val providerId: String
-    fun decide(observation: Observation): DecisionResult
+    suspend fun decide(observation: Observation): DecisionResult
 }
 
 data class DecisionResult(
+    val schemaVersion: Int = 1,
     val decisionId: String,
     val providerId: String,
     val observationId: String,
+    val decidedAtElapsedRealtimeMs: Long,
     val candidateAction: AgentAction?,
     val confidence: Float,
     val reasonCode: String,
@@ -22,7 +24,7 @@ data class DecisionResult(
 class RuleDecisionProvider : DecisionProvider {
     override val providerId: String = "rule-v1"
 
-    override fun decide(observation: Observation): DecisionResult {
+    override suspend fun decide(observation: Observation): DecisionResult {
         val state = observation.detectedState
         val action = when (state) {
             AgentState.HOME -> createClickAction(observation, "action_open_search")
@@ -35,7 +37,15 @@ class RuleDecisionProvider : DecisionProvider {
             AgentState.PAYMENT -> createClickAction(observation, "action_pay")
             AgentState.SUCCESS -> createClickAction(observation, "action_back_home")
             AgentState.SOLD_OUT, AgentState.NETWORK_ERROR, AgentState.LOGIN_REQUIRED ->
-                AgentAction.Fail(actionId = java.util.UUID.randomUUID().toString(), observationId = observation.observationId, reasonCode = state.name, message = state.name)
+                AgentAction.Fail(
+                    actionId = java.util.UUID.randomUUID().toString(),
+                    observationId = observation.observationId,
+                    expectedPackage = "com.yanbo.faketicket",
+                    createdAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime(),
+                    expiresAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime() + 1000,
+                    reasonCode = state.name,
+                    message = state.name
+                )
             AgentState.UNKNOWN, AgentState.RECOVERY, AgentState.FAILED, AgentState.FINISHED,
             AgentState.INIT, AgentState.PERMISSION_REQUIRED, AgentState.APP_LAUNCHING -> null
         }
@@ -44,6 +54,7 @@ class RuleDecisionProvider : DecisionProvider {
             decisionId = java.util.UUID.randomUUID().toString(),
             providerId = providerId,
             observationId = observation.observationId,
+            decidedAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime(),
             candidateAction = action,
             confidence = if (action != null) 1f else 0f,
             reasonCode = if (action != null) "RULE_MATCH" else "NO_RULE_MATCH",
@@ -57,15 +68,21 @@ class RuleDecisionProvider : DecisionProvider {
             AgentAction.ClickNode(
                 actionId = java.util.UUID.randomUUID().toString(),
                 observationId = observation.observationId,
-                targetNodeId = node.nodeId,
-                targetSemanticId = node.semanticId
+                nodeId = node.nodeId,
+                expectedSemanticId = node.semanticId,
+                expectedPackage = "com.yanbo.faketicket",
+                createdAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime(),
+                expiresAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime() + 1000
             )
         } else {
             AgentAction.ClickNode(
                 actionId = java.util.UUID.randomUUID().toString(),
                 observationId = observation.observationId,
-                targetNodeId = null,
-                targetSemanticId = semanticId
+                nodeId = "",
+                expectedSemanticId = semanticId,
+                expectedPackage = "com.yanbo.faketicket",
+                createdAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime(),
+                expiresAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime() + 1000
             )
         }
     }

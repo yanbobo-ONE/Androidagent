@@ -95,11 +95,11 @@ class AgentAccessibilityService : AccessibilityService() {
     fun executeAction(action: AgentAction): ActionResult {
         val executor = AccessibilityActionExecutor(this)
         return when (action) {
-            is AgentAction.ClickNode -> executor.clickNode("com.yanbo.faketicket", action.targetSemanticId)
-            is AgentAction.ClickBounds -> executor.clickBounds("com.yanbo.faketicket", action.expectedBounds, com.yanbo.androidagent.model.DisplaySnapshot(0, 1080, 2400, 420, com.yanbo.androidagent.model.ScreenRotation.ROTATION_0))
-            is AgentAction.InputText -> executor.inputText("com.yanbo.faketicket", action.targetNodeId, action.text)
-            is AgentAction.Swipe -> executor.swipe("com.yanbo.faketicket", action.start, action.end, action.durationMs, com.yanbo.androidagent.model.DisplaySnapshot(0, 1080, 2400, 420, com.yanbo.androidagent.model.ScreenRotation.ROTATION_0))
-            is AgentAction.Back -> executor.goBack("com.yanbo.faketicket")
+            is AgentAction.ClickNode -> executor.clickNode(action.expectedPackage, action.expectedSemanticId)
+            is AgentAction.ClickBounds -> executor.clickBounds(action.expectedPackage, action.expectedBounds, com.yanbo.androidagent.model.DisplaySnapshot(0, 1080, 2400, 420, com.yanbo.androidagent.model.ScreenRotation.ROTATION_0))
+            is AgentAction.InputText -> executor.inputText(action.expectedPackage, action.nodeId, action.text)
+            is AgentAction.Swipe -> executor.swipe(action.expectedPackage, action.start, action.end, action.durationMs, com.yanbo.androidagent.model.DisplaySnapshot(0, 1080, 2400, 420, com.yanbo.androidagent.model.ScreenRotation.ROTATION_0))
+            is AgentAction.Back -> executor.goBack(action.expectedPackage)
             is AgentAction.Wait -> ActionResult.Success
             is AgentAction.StartRapidClick -> ActionResult.Success
             is AgentAction.StopRapidClick -> ActionResult.Success
