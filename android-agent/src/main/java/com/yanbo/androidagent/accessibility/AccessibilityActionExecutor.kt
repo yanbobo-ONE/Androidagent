@@ -18,9 +18,18 @@ class AccessibilityActionExecutor(private val service: AccessibilityService) {
         val node = findNodeBySemanticId(root, semanticId)
             ?: return ActionResult.Rejected("NODE_NOT_FOUND", "未找到目标节点")
         val success = node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        if (!success) {
+            val rect = android.graphics.Rect()
+            node.getBoundsInScreen(rect)
+            val centerX = (rect.left + rect.right) / 2
+            val centerY = (rect.top + rect.bottom) / 2
+            node.recycle()
+            root.recycle()
+            return dispatchClick(ScreenPoint(centerX, centerY))
+        }
         node.recycle()
         root.recycle()
-        return if (success) ActionResult.Success else ActionResult.Failed("CLICK_FAILED", "点击失败")
+        return ActionResult.Success
     }
 
     fun clickBounds(targetPackage: String, bounds: ScreenRect, display: com.yanbo.androidagent.model.DisplaySnapshot): ActionResult {
@@ -35,12 +44,12 @@ class AccessibilityActionExecutor(private val service: AccessibilityService) {
         return dispatchClick(ScreenPoint(centerX, centerY))
     }
 
-    fun inputText(targetPackage: String, semanticId: String?, text: String): ActionResult {
+    fun inputText(targetPackage: String, nodeId: String, text: String): ActionResult {
         if (!isTargetPackageForeground(targetPackage)) {
             return ActionResult.Rejected("NOT_TARGET_PACKAGE", "当前前台不是目标包")
         }
         val root = service.rootInActiveWindow ?: return ActionResult.Failed("NO_ROOT", "无法获取根节点")
-        val node = findNodeBySemanticId(root, semanticId)
+        val node = findNodeBySemanticId(root, nodeId)
             ?: return ActionResult.Rejected("NODE_NOT_FOUND", "未找到目标节点")
         if (!node.isEditable) {
             node.recycle()
@@ -86,8 +95,27 @@ class AccessibilityActionExecutor(private val service: AccessibilityService) {
 
     private fun findNodeBySemanticId(root: AccessibilityNodeInfo, semanticId: String?): AccessibilityNodeInfo? {
         if (semanticId == null) return null
-        val found = root.findAccessibilityNodeInfosByViewId(semanticId)
-        return found?.firstOrNull()
+        // First try exact resource-id match (works when testTagsAsResourceId is true)
+        val byId = root.findAccessibilityNodeInfosByViewId(semanticId)
+        if (byId != null && byId.isNotEmpty()) {
+            val found = byId.firstOrNull()
+            byId.drop(1).forEach { it.recycle() }
+            return found
+        }
+        // Fallback: walk the tree and match viewIdResourceName
+        return findNodeByViewIdRecursive(root, semanticId)
+    }
+
+    private fun findNodeByViewIdRecursive(root: AccessibilityNodeInfo, viewId: String?): AccessibilityNodeInfo? {
+        if (viewId == null) return null
+        if (root.viewIdResourceName == viewId) return root
+        for (i in 0 until root.childCount) {
+            val child = root.getChild(i) ?: continue
+            val found = findNodeByViewIdRecursive(child, viewId)
+            if (found != null) return found
+            child.recycle()
+        }
+        return null
     }
 
     private fun isBoundsValid(bounds: ScreenRect, display: com.yanbo.androidagent.model.DisplaySnapshot): Boolean {

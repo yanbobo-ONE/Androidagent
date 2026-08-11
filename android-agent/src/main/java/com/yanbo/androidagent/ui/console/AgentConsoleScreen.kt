@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.yanbo.androidagent.domain.capability.CapabilityStatus
@@ -295,6 +296,15 @@ fun AgentConsoleScreen(
                 .testTag("action_start_task")
         ) {
             Text("启动任务")
+        }
+
+        Button(
+            onClick = { viewModel.stopTask() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("action_stop_task")
+        ) {
+            Text("停止任务")
         }
 
         val blockReason = state.startBlockReason

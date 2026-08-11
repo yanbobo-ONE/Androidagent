@@ -1,5 +1,8 @@
 package com.yanbo.androidagent.model
 
+import android.graphics.Bitmap
+import java.io.Closeable
+
 data class ScreenPoint(val xPx: Int, val yPx: Int)
 
 data class ScreenRect(
@@ -41,6 +44,26 @@ data class AccessibilityNodeSnapshot(
     val observedAtElapsedRealtimeMs: Long
 )
 
+enum class CaptureMethod { ACCESSIBILITY, MEDIA_PROJECTION }
+
+interface FramePixelSource : Closeable {
+    val isClosed: Boolean
+    fun bitmap(): Bitmap
+}
+
+data class ScreenFrame(
+    val frameId: String,
+    val display: DisplaySnapshot,
+    val capturedAtEpochMs: Long,
+    val capturedAtElapsedRealtimeMs: Long,
+    val captureMethod: CaptureMethod,
+    val pixels: FramePixelSource?,
+    val privateRelativePath: String?,
+    val sha256: String?,
+    val containsSecureContent: Boolean,
+    val isValid: Boolean
+)
+
 data class Observation(
     val schemaVersion: Int = 1,
     val observationId: String,
@@ -57,17 +80,6 @@ data class Observation(
     val stateConfidence: Float = 0f,
     val stateEvidence: List<String> = emptyList(),
     val recentActions: List<ActionSummary> = emptyList()
-)
-
-data class ScreenFrame(
-    val frameId: String,
-    val display: DisplaySnapshot,
-    val capturedAtEpochMs: Long,
-    val capturedAtElapsedRealtimeMs: Long,
-    val captureMethod: String,
-    val privateRelativePath: String?,
-    val sha256: String?,
-    val isValid: Boolean
 )
 
 data class OcrTextBlock(
@@ -91,11 +103,13 @@ enum class ExecutableEligibility { EXECUTABLE, AUDIT_ONLY }
 
 const val MIN_EXECUTABLE_OCR_CONFIDENCE: Float = 0.85f
 
+enum class ActionOutcome { SUCCEEDED, REJECTED, FAILED, TIMED_OUT, CANCELLED }
+
 data class ActionSummary(
     val actionId: String,
     val type: String,
     val startedAtElapsedRealtimeMs: Long,
     val finishedAtElapsedRealtimeMs: Long?,
-    val outcome: String,
+    val outcome: ActionOutcome,
     val reasonCode: String
 )

@@ -12,6 +12,7 @@ import com.yanbo.androidagent.validation.ValidationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.runBlocking
 
 class PurchaseTaskOrchestrator(
     private val decisionProvider: DecisionProvider = RuleDecisionProvider(),
@@ -28,7 +29,7 @@ class PurchaseTaskOrchestrator(
 
         _state.value = OrchestratorState.Processing
 
-        val decision = decisionProvider.decide(observation)
+        val decision = runBlocking { decisionProvider.decide(observation) }
         if (decision.candidateAction == null) {
             _state.value = OrchestratorState.Idle
             return OrchestratorResult.NoAction(decision.reasonCode, decision.reason)
@@ -36,6 +37,7 @@ class PurchaseTaskOrchestrator(
 
         val validationContext = ValidationContext(
             nowElapsedRealtimeMs = nowElapsedRealtimeMs,
+            runId = observation.runId,
             runActive = true,
             stopRequested = false,
             latestObservation = observation
