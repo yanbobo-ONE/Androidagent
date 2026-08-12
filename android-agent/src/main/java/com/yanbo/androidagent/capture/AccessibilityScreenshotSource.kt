@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.RequiresApi
 import com.yanbo.androidagent.model.DisplaySnapshot
 import com.yanbo.androidagent.model.ScreenFrame
 import java.io.File
@@ -39,6 +40,7 @@ class AccessibilityScreenshotSource(
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.R)
     private fun captureViaAccessibility(): Bitmap? {
         var result: Bitmap? = null
         val latch = java.util.concurrent.CountDownLatch(1)
