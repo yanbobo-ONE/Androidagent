@@ -1,9 +1,43 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+fun signingCertificateSha256(
+    keyStoreFile: File?,
+    storePassword: String?,
+    keyAlias: String?,
+): String {
+    requireNotNull(keyStoreFile) { "Debug signing keystore is not configured" }
+    require(keyStoreFile.isFile) { "Debug signing keystore does not exist" }
+    require(!storePassword.isNullOrBlank()) { "Debug signing store password is not configured" }
+    require(!keyAlias.isNullOrBlank()) { "Debug signing key alias is not configured" }
+
+    val keyStore = KeyStore.getInstance(KeyStore.getDefaultType())
+    keyStoreFile.inputStream().use { input ->
+        keyStore.load(input, storePassword.toCharArray())
+    }
+    val certificate = requireNotNull(keyStore.getCertificate(keyAlias)) {
+        "Debug signing certificate is not available"
+    }
+    return MessageDigest.getInstance("SHA-256")
+        .digest(certificate.encoded)
+        .joinToString("") { byte ->
+            (byte.toInt() and 0xFF).toString(16).padStart(2, '0').uppercase()
+        }
+}
+
+val signingCertificatePattern = Regex("[0-9A-F]{64}")
+val releaseAllowedCertificateSha256 = providers
+    .gradleProperty("FAKE_TICKET_ALLOWED_RELEASE_CERT_SHA256")
+    .orNull
+    ?.trim()
+    ?.uppercase()
 
 android {
     namespace = "com.yanbo.androidagent"
@@ -17,14 +51,29 @@ android {
         versionName = "1.0.0"
     }
 
+    val debugSigningConfig = signingConfigs.getByName("debug")
+    val debugAllowedCertificateSha256 = signingCertificateSha256(
+        keyStoreFile = debugSigningConfig.storeFile,
+        storePassword = debugSigningConfig.storePassword,
+        keyAlias = debugSigningConfig.keyAlias,
+    )
+
     buildTypes {
         debug {
             isMinifyEnabled = false
-            buildConfigField("String", "ALLOWED_FAKE_TICKET_SIGNING_CERT_SHA256", "\"\"")
+            buildConfigField(
+                "String",
+                "ALLOWED_FAKE_TICKET_SIGNING_CERT_SHA256",
+                "\"$debugAllowedCertificateSha256\"",
+            )
         }
         release {
             isMinifyEnabled = false
-            buildConfigField("String", "ALLOWED_FAKE_TICKET_SIGNING_CERT_SHA256", "\"\"")
+            buildConfigField(
+                "String",
+                "ALLOWED_FAKE_TICKET_SIGNING_CERT_SHA256",
+                "\"${releaseAllowedCertificateSha256.orEmpty()}\"",
+            )
         }
     }
 
@@ -45,6 +94,18 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "preReleaseBuild") {
+        doFirst {
+            require(
+                releaseAllowedCertificateSha256?.matches(signingCertificatePattern) == true
+            ) {
+                "FAKE_TICKET_ALLOWED_RELEASE_CERT_SHA256 must be an explicit 64-character SHA-256 value"
+            }
         }
     }
 }
