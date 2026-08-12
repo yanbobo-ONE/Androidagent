@@ -2,30 +2,26 @@
 
 Android Agent 是一个纯 Android、本地运行的双 APK 项目：
 
-- `fake-ticket-app`：提供受控的演唱会搜索、开售、选票、下单、模拟支付和异常注入场景。
-- `android-agent`：通过无障碍节点、截图、本地 OCR、有限状态机和规则引擎自动操作 `fake-ticket-app`。
+- `fake-ticket-app`：复现目标票务流程和异常状态，为状态机、OCR、动作校验与停止机制提供可重置测试基线。
+- `android-agent`：在目标应用前台运行时，通过无障碍节点、必要时截图/OCR、规则决策和动作校验执行用户明确授权的票务页面辅助任务。
 
-项目不依赖 PC、Web 管理端、云端后端或远程调度。工程基线为 `minSdk 26`（Android 8.0），MVP 完整兼容性验证覆盖 Android 10 至 15；Android 8 和 9 只要求可安装并通过基础能力检查，不属于完整端到端兼容承诺。
+项目不依赖 PC、Web 管理端、云端后端或远程调度。工程基线为 `minSdk 26`；完整兼容验证覆盖 Android 10 至 16，并且只报告实际验证过的设备和系统。
 
-## 规范执行入口
+## 执行入口
 
-[`00_项目执行总览.md`](00_项目执行总览.md) 是本项目唯一规范执行入口。它定义阶段顺序、依赖门禁、状态台账、标准工作流、验证证据和交接格式。任何实现工作都必须从该文件选择一个阶段，并且在当前阶段通过门禁前不得进入下一阶段。
+[`00_项目执行总览.md`](00_项目执行总览.md) 是唯一阶段入口。当前执行体系为 v2；[`docs/stages/v2/`](docs/stages/v2/) 中一次只能有一个 `READY` 或 `IN_PROGRESS` 阶段。根级 [`docs/stages/`](docs/stages/) 中原有 01-15 文档是 v1 历史任务包，不再决定实施顺序或安全边界。
 
-规范依据与共享资料：
+稳定规范：
 
-- [已批准的系统设计](docs/superpowers/specs/2026-08-03-android-agent-executable-docs-design.md)
-- [文档体系实施计划](docs/superpowers/plans/2026-08-03-executable-documentation-system.md)
-- [阶段任务包索引](00_项目执行总览.md#阶段顺序与进度)
+- [领域语言](CONTEXT.md)
+- [允许用户显式启用真实票务目标 ADR](docs/adr/0001-user-enabled-real-ticketing-target.md)
 - [总体架构与技术选型](docs/reference/01_总体架构与技术选型.md)
 - [页面状态与数据契约](docs/reference/02_页面状态与数据契约.md)
-- [Auto.js 能力调研](docs/reference/03_Autojs能力调研.md)
 - [测试策略与设备矩阵](docs/reference/04_测试策略与设备矩阵.md)
 - [安全边界与限制](docs/reference/05_安全边界与限制.md)
-- [图片与验收证据目录](docs/images/README.md)
+- [大麦页面识别基线](docs/reference/06_大麦页面识别基线.md)
 
-## MVP 决策链
-
-MVP 使用确定性的本地决策链：
+## 决策链
 
 ```text
 Accessibility 节点
@@ -37,22 +33,18 @@ Accessibility 节点
 -> 页面变化验证
 ```
 
-元素定位依次使用 `resource-id/contentDescription/text`、OCR 文本与边界，仍无法确认时进入有限失败恢复。在线 LLM 不进入 MVP 关键路径；`LlmDecisionProvider` 只属于可选阶段 15。OpenCV 也是可选增强，不是构建、运行或验收 MVP 的必需依赖。
+定位顺序为 resource-id/contentDescription/文本与节点关系、同一有效帧的 OCR 文本和区域。证据不足、候选冲突或数据过期时停止，不以固定绝对坐标补偿。
 
-Auto.js 仅作为能力和实现方式的参考资料，不是正式依赖、运行时或交付物。正式实现采用原生 Kotlin 与 Android API，具体结论见 [Auto.js 能力调研](docs/reference/03_Autojs能力调研.md)。
+## 目标模式
 
-## 安全边界
+FakeTicketApp 是完整自动化与异常回归基线。真实目标当前只允许用户逐次启用、包名/版本/签名均通过受控配置验证的 Android 大麦应用，并按以下模式逐级解锁：
 
-Agent 只允许操作配置白名单中的 FakeTicketApp 包名，不得用于真实票务平台、真实支付、真实资金或真实用户数据。前台包名离开 FakeTicketApp 时必须立即暂停动作；每个动作必须通过 `ActionValidator`；连续点击只允许在规定状态和已重新验证的目标元素上运行，并受最小间隔、最大次数、最大持续时间、任务超时和用户全局停止控制。
+1. `READ_ONLY`：只识别页面与候选，不分发屏幕动作。
+2. `NAVIGATION`：从首页搜索并进入唯一匹配的演出、城市和预约页面。
+3. `PURCHASE_ASSIST`：在用户配置的场次、票档、数量和总额上限内执行；提交订单后在支付页停止。
 
-项目不实现验证码、风控、平台限制或 Android 安全机制的绕过。
+连续抢票点击默认间隔 200 ms，硬下限 100 ms。检测到排队后立即停止点击并观察；验证码、风控、登录失效、歧义、包失焦、金额超限和支付页均停止。项目不实现真实支付，也不绕过平台或 Android 安全机制。完整要求见[安全边界](docs/reference/05_安全边界与限制.md)。
 
 ## 历史文档
 
-以下根目录文档保留用于追溯，但属于历史草稿，均不是执行依据：
-
-- [规划.md](规划.md)
-- [01_项目总体规划.md](01_项目总体规划.md)
-- [Android-Agent完整设计方案.md](Android-Agent完整设计方案.md)
-
-如历史文档与规范执行入口、已批准设计、阶段任务包或共享契约冲突，以 [`00_项目执行总览.md`](00_项目执行总览.md) 及其链接的规范文档为准。未经用户确认，不删除或迁移这些历史文档。
+`规划.md`、`01_项目总体规划.md`、`Android-Agent完整设计方案.md` 和 v1 阶段任务包仅用于追溯。与 v2 总览、ADR 或 reference 冲突时，以 v2 规范为准。
