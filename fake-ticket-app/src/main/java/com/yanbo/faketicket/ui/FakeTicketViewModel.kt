@@ -212,4 +212,17 @@ class FakeTicketViewModel(
     fun resetScenario() {
         scenarioController.reset()
     }
+
+    fun advanceSaleFixture() {
+        scenarioController.advanceClockToSaleTime()
+        scenarioController.setScenario(FakeTicketScenario.BUY_READY)
+    }
+
+    fun resolveQueueFixture() {
+        scenarioController.resolveQueue()
+    }
+
+    fun dismissBlockingDialogFixture() {
+        scenarioController.dismissDialog()
+    }
 }

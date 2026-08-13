@@ -40,6 +40,12 @@ object FakeTicketTestTags {
     const val PAGE_SOLD_OUT = "page_sold_out"
     const val PAGE_NETWORK_ERROR = "page_network_error"
     const val PAGE_LOGIN_REQUIRED = "page_login_required"
+    const val PAGE_QUEUE = "page_queue"
+    const val PAGE_QUEUE_FAILED = "page_queue_failed"
+    const val PAGE_BLOCKING_DIALOG = "page_blocking_dialog"
+    const val PAGE_RISK_CONTROL = "page_risk_control"
+    const val PAGE_CAPTCHA = "page_captcha"
+    const val PAGE_UNKNOWN = "page_unknown"
 
     const val ACTION_OPEN_SEARCH = "action_open_search"
     const val INPUT_SEARCH = "input_search"
@@ -67,6 +73,9 @@ object FakeTicketTestTags {
     const val ACTION_DISMISS_DIALOG = "action_dismiss_dialog"
     const val SCENARIO_CONTROL = "scenario_control"
     const val ACTION_RESET_SCENARIO = "action_reset_scenario"
+    const val ACTION_ADVANCE_SALE = "action_advance_sale"
+    const val ACTION_RESOLVE_QUEUE = "action_resolve_queue"
+    const val TEXT_QUEUE_STATUS = "text_queue_status"
     const val ACTION_BACK = "action_back"
 
     fun session(sessionId: String): String = sessionId.replace('-', '_')

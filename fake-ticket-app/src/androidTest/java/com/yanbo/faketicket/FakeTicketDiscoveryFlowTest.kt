@@ -174,5 +174,6 @@ class FakeTicketDiscoveryFlowTest {
         ShellTestDevice.run("settings put system accelerometer_rotation $originalAuto")
         ShellTestDevice.run("settings put system user_rotation $originalRotation")
         ShellTestDevice.waitForRotation(originalRotation.toInt())
+        ShellTestDevice.waitForUiStable()
     }
 }

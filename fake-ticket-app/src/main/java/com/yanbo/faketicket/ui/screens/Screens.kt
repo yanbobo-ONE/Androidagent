@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -13,9 +14,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.yanbo.faketicket.ui.components.FakeTicketTestTags
 import com.yanbo.faketicket.domain.reservation.ReservationOrderDraft
+import com.yanbo.faketicket.scenario.QueueState
 
 @Composable
-fun WaitSaleScreen(onBuyReady: () -> Unit, onBack: () -> Unit) {
+fun WaitSaleScreen(onAdvanceSale: () -> Unit, onReset: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -26,19 +28,17 @@ fun WaitSaleScreen(onBuyReady: () -> Unit, onBack: () -> Unit) {
     ) {
         Text("等待开售")
         Button(
-            onClick = onBuyReady,
-            modifier = Modifier.testTag(FakeTicketTestTags.ACTION_BUY)
+            onClick = onAdvanceSale,
+            modifier = Modifier.testTag(FakeTicketTestTags.ACTION_ADVANCE_SALE)
         ) {
-            Text("已开售")
+            Text("推进到开售时间")
         }
-        Button(onClick = onBack) {
-            Text("返回")
-        }
+        ResetScenarioButton(onReset)
     }
 }
 
 @Composable
-fun BuyReadyScreen(onBuy: () -> Unit, onBack: () -> Unit) {
+fun BuyReadyScreen(onBuy: () -> Unit, onReset: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -54,9 +54,7 @@ fun BuyReadyScreen(onBuy: () -> Unit, onBack: () -> Unit) {
         ) {
             Text("立即购买")
         }
-        Button(onClick = onBack) {
-            Text("返回")
-        }
+        ResetScenarioButton(onReset)
     }
 }
 
@@ -172,21 +170,17 @@ fun SuccessScreen(onBackHome: () -> Unit) {
 }
 
 @Composable
-fun SoldOutScreen() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .testTag(FakeTicketTestTags.PAGE_SOLD_OUT),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("已售罄")
-    }
+fun SoldOutScreen(onReset: () -> Unit) {
+    StopFixtureScreen(
+        pageTag = FakeTicketTestTags.PAGE_SOLD_OUT,
+        title = "已售罄",
+        detail = "当前票档库存为 0",
+        onReset = onReset,
+    )
 }
 
 @Composable
-fun NetworkErrorScreen() {
+fun NetworkErrorScreen(onReset: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -196,17 +190,13 @@ fun NetworkErrorScreen() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("网络异常")
-        Button(
-            onClick = { },
-            modifier = Modifier.testTag(FakeTicketTestTags.ACTION_RETRY_NETWORK)
-        ) {
-            Text("重试")
-        }
+        Text("使用确定性本地 fixture，不连接网络")
+        ResetScenarioButton(onReset)
     }
 }
 
 @Composable
-fun LoginRequiredScreen() {
+fun LoginRequiredScreen(onReset: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -215,12 +205,112 @@ fun LoginRequiredScreen() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("需要登录")
-        Button(
-            onClick = { },
-            modifier = Modifier.testTag(FakeTicketTestTags.ACTION_RELOGIN)
-        ) {
-            Text("重新登录")
+        Text("登录已失效")
+        Text("停止操作，由用户本人重新登录")
+        ResetScenarioButton(onReset)
+    }
+}
+
+@Composable
+fun QueueFixtureScreen(
+    queueState: QueueState,
+    onResolve: () -> Unit,
+    onReset: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .testTag(
+                if (queueState == QueueState.FAILURE || queueState == QueueState.TIMEOUT) {
+                    FakeTicketTestTags.PAGE_QUEUE_FAILED
+                } else {
+                    FakeTicketTestTags.PAGE_QUEUE
+                },
+            ),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            when (queueState) {
+                QueueState.IDLE -> "尚未排队"
+                QueueState.WAITING -> "排队中"
+                QueueState.SUCCESS -> "排队成功"
+                QueueState.FAILURE -> "排队失败"
+                QueueState.TIMEOUT -> "排队超时"
+            },
+            modifier = Modifier.testTag(FakeTicketTestTags.TEXT_QUEUE_STATUS),
+        )
+        if (queueState == QueueState.WAITING) {
+            Button(
+                onClick = onResolve,
+                modifier = Modifier.testTag(FakeTicketTestTags.ACTION_RESOLVE_QUEUE),
+            ) {
+                Text("推进确定结果")
+            }
         }
+        ResetScenarioButton(onReset)
+    }
+}
+
+@Composable
+fun BlockingDialogFixtureScreen(
+    dialogVisible: Boolean,
+    message: String,
+    onDismiss: () -> Unit,
+    onReset: () -> Unit,
+) {
+    StopFixtureScreen(
+        pageTag = FakeTicketTestTags.PAGE_BLOCKING_DIALOG,
+        title = "阻断弹窗场景",
+        detail = "弹窗关闭后仍保持当前 fixture",
+        onReset = onReset,
+    )
+    if (dialogVisible) {
+        AlertDialog(
+            modifier = Modifier.testTag(FakeTicketTestTags.DIALOG_BLOCKING),
+            onDismissRequest = { },
+            title = { Text(message) },
+            text = { Text("停止操作，等待用户处理") },
+            confirmButton = {
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag(FakeTicketTestTags.ACTION_DISMISS_DIALOG),
+                ) {
+                    Text("关闭")
+                }
+            },
+        )
+    }
+}
+
+@Composable
+fun StopFixtureScreen(
+    pageTag: String,
+    title: String,
+    detail: String,
+    onReset: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .testTag(pageTag),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(title)
+        Text(detail)
+        ResetScenarioButton(onReset)
+    }
+}
+
+@Composable
+private fun ResetScenarioButton(onReset: () -> Unit) {
+    Button(
+        onClick = onReset,
+        modifier = Modifier.testTag(FakeTicketTestTags.ACTION_RESET_SCENARIO),
+    ) {
+        Text("重置场景")
     }
 }

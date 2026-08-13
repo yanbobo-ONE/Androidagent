@@ -5,10 +5,9 @@ import kotlinx.coroutines.sync.withLock
 
 class InventoryStore {
     private val mutex = Mutex()
-    private val inventory = mutableMapOf(
-        "tier-580" to 2,
-        "tier-880" to 2
-    )
+    private val initialInventory = listOf(580, 780, 980, 1280, 1680, 1980, 2380)
+        .associate { price -> "tier-$price" to 2 }
+    private val inventory = initialInventory.toMutableMap()
 
     suspend fun getStock(tierId: String): Int = mutex.withLock {
         inventory[tierId] ?: 0
@@ -29,8 +28,12 @@ class InventoryStore {
     }
 
     suspend fun reset() = mutex.withLock {
-        inventory["tier-580"] = 2
-        inventory["tier-880"] = 2
+        inventory.clear()
+        inventory.putAll(initialInventory)
+    }
+
+    suspend fun clear() = mutex.withLock {
+        inventory.keys.forEach { tierId -> inventory[tierId] = 0 }
     }
 
     fun getAll(): Map<String, Int> = inventory.toMap()

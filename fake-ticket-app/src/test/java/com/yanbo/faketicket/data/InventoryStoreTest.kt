@@ -10,10 +10,13 @@ import org.junit.Test
 
 class InventoryStoreTest {
     @Test
-    fun `initial stock is 2 for both tiers`() = runBlocking {
+    fun `initial stock covers all seven reservation tiers`() = runBlocking {
         val store = InventoryStore()
-        assertEquals(2, store.getStock("tier-580"))
-        assertEquals(2, store.getStock("tier-880"))
+        assertEquals(
+            setOf("tier-580", "tier-780", "tier-980", "tier-1280", "tier-1680", "tier-1980", "tier-2380"),
+            store.getAll().keys,
+        )
+        assertTrue(store.getAll().values.all { it == 2 })
     }
 
     @Test
@@ -47,7 +50,7 @@ class InventoryStoreTest {
         store.tryDeduct("tier-580", 2)
         store.reset()
         assertEquals(2, store.getStock("tier-580"))
-        assertEquals(2, store.getStock("tier-880"))
+        assertTrue(store.getAll().values.all { it == 2 })
     }
 
     @Test

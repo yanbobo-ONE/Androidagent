@@ -16,6 +16,11 @@ object FakeTicketRoute {
     const val SOLD_OUT = "sold_out"
     const val NETWORK_ERROR = "network_error"
     const val LOGIN_REQUIRED = "login_required"
+    const val QUEUE = "queue"
+    const val BLOCKING_DIALOG = "blocking_dialog"
+    const val RISK_CONTROL = "risk_control"
+    const val CAPTCHA = "captcha"
+    const val UNKNOWN = "unknown"
     const val SEARCH_QUERY = "query"
     const val SEARCH_RESULTS_PATTERN = "$SEARCH_RESULTS?$SEARCH_QUERY={$SEARCH_QUERY}"
 

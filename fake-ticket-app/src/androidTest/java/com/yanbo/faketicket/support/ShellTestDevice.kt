@@ -16,12 +16,13 @@ object ShellTestDevice {
         }
     }
 
-    fun launchFakeTicket() {
+    fun launchFakeTicket(scenario: String? = null) {
+        val scenarioArgument = scenario?.let { " --es scenario $it" }.orEmpty()
         val output = run(
             "am start -W -a android.intent.action.MAIN " +
                 "-c android.intent.category.LAUNCHER -f 0x10008000 " +
                 "--windowingMode 1 " +
-                "-n com.yanbo.faketicket/.MainActivity",
+                "-n com.yanbo.faketicket/.MainActivity" + scenarioArgument,
         )
         check("Status: ok" in output) { "FakeTicket launch failed: $output" }
         waitForFakeTicketForeground()
