@@ -1,5 +1,6 @@
 package com.yanbo.androidagent.security
 
+import com.yanbo.androidagent.BuildConfig
 import com.yanbo.androidagent.model.ScreenPoint
 import com.yanbo.androidagent.model.ScreenRect
 
@@ -9,13 +10,19 @@ object TargetPackageAllowlist {
     fun isAllowlisted(pkg: String?): Boolean = pkg == packageName
 }
 
-class TargetAppIdentityVerifier {
+class TargetAppIdentityVerifier(
+    private val allowedSigningCertificateSha256: String =
+        BuildConfig.ALLOWED_FAKE_TICKET_SIGNING_CERT_SHA256,
+) {
     fun verify(packageName: String?, signingCertificateSha256: String?): IdentityVerificationResult {
         if (packageName != TargetPackageAllowlist.packageName) {
             return IdentityVerificationResult.Failed("PACKAGE_NOT_ALLOWLISTED", "包名不在白名单: $packageName")
         }
         if (signingCertificateSha256.isNullOrBlank()) {
             return IdentityVerificationResult.Failed("CERTIFICATE_MISSING", "签名证书摘要为空")
+        }
+        if (!signingCertificateSha256.equals(allowedSigningCertificateSha256, ignoreCase = true)) {
+            return IdentityVerificationResult.Failed("SIGNATURE_MISMATCH", "目标应用签名不匹配")
         }
         return IdentityVerificationResult.Success
     }
