@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.yanbo.faketicket.ui.components.FakeTicketTestTags
+import com.yanbo.faketicket.domain.reservation.ReservationOrderDraft
 
 @Composable
 fun WaitSaleScreen(onBuyReady: () -> Unit, onBack: () -> Unit) {
@@ -83,7 +84,11 @@ fun TicketSelectScreen(onConfirm: () -> Unit, onBack: () -> Unit) {
 }
 
 @Composable
-fun OrderConfirmScreen(onSubmit: () -> Unit, onBack: () -> Unit) {
+fun OrderConfirmScreen(
+    draft: ReservationOrderDraft?,
+    onSubmit: () -> Unit,
+    onBack: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -93,8 +98,23 @@ fun OrderConfirmScreen(onSubmit: () -> Unit, onBack: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("订单确认")
+        if (draft == null) {
+            Text("订单信息不完整")
+        } else {
+            Text(draft.performanceTitle)
+            Text(draft.session.displayText)
+            Text("票档 ¥${draft.tier.priceYuan} × ${draft.quantity}")
+            Text("票款 ¥${draft.ticketSubtotalYuan}")
+            Text("服务费 ¥${draft.serviceFeeYuan}")
+            Text("观演人 ${draft.attendeeProfiles.joinToString { it.displayName }}")
+            Text(
+                "合计 ¥${draft.totalPriceYuan}",
+                modifier = Modifier.testTag(FakeTicketTestTags.TEXT_ORDER_SUMMARY),
+            )
+        }
         Button(
             onClick = onSubmit,
+            enabled = draft != null,
             modifier = Modifier.testTag(FakeTicketTestTags.ACTION_SUBMIT_ORDER)
         ) {
             Text("提交订单")
@@ -106,7 +126,7 @@ fun OrderConfirmScreen(onSubmit: () -> Unit, onBack: () -> Unit) {
 }
 
 @Composable
-fun PaymentScreen(onPay: () -> Unit, onBack: () -> Unit) {
+fun PaymentScreen(draft: ReservationOrderDraft?, onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -115,19 +135,14 @@ fun PaymentScreen(onPay: () -> Unit, onBack: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("模拟支付")
+        Text("订单已提交")
         Text(
-            "仅模拟、不产生真实扣款",
+            "支付请由用户本人处理",
             modifier = Modifier.testTag(FakeTicketTestTags.TEXT_PAYMENT_DISCLAIMER)
         )
-        Button(
-            onClick = onPay,
-            modifier = Modifier.testTag(FakeTicketTestTags.ACTION_PAY)
-        ) {
-            Text("确认支付")
-        }
+        draft?.let { Text("待支付 ¥${it.totalPriceYuan}") }
         Button(onClick = onBack) {
-            Text("返回")
+            Text("返回复核")
         }
     }
 }

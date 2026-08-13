@@ -36,8 +36,3 @@ data class FakeOrder(
     val quantity: Int,
     val totalPriceYuan: Int
 )
-
-data class PaymentResult(
-    val success: Boolean,
-    val orderId: String
-)

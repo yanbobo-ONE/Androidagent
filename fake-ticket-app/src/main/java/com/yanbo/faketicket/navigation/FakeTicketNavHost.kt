@@ -11,12 +11,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.lifecycle.viewmodel.compose.viewModel as composeViewModel
 import com.yanbo.faketicket.scenario.FakeTicketScenario
 import com.yanbo.faketicket.ui.FakeTicketViewModel
 import com.yanbo.faketicket.ui.discovery.HomeDiscoveryScreen
 import com.yanbo.faketicket.ui.discovery.PerformanceDetailDiscoveryScreen
 import com.yanbo.faketicket.ui.discovery.ReservationSelectDiscoveryScreen
 import com.yanbo.faketicket.ui.discovery.SearchResultsDiscoveryScreen
+import com.yanbo.faketicket.ui.reservation.ReservationFlowViewModel
 import com.yanbo.faketicket.ui.screens.BuyReadyScreen
 import com.yanbo.faketicket.ui.screens.LoginRequiredScreen
 import com.yanbo.faketicket.ui.screens.NetworkErrorScreen
@@ -33,6 +35,8 @@ fun FakeTicketNavHost(
     navController: NavHostController = rememberNavController(),
     viewModel: FakeTicketViewModel? = null
 ) {
+    val reservationViewModel: ReservationFlowViewModel = composeViewModel()
+    val reservationState by reservationViewModel.uiState.collectAsState()
     val currentRoute = viewModel?.let { vm ->
         val state by vm.scenarioState.collectAsState()
         state.scenario
@@ -97,7 +101,15 @@ fun FakeTicketNavHost(
             )
         }
         composable(FakeTicketRoute.RESERVATION_SELECT) {
-            ReservationSelectDiscoveryScreen()
+            ReservationSelectDiscoveryScreen(
+                state = reservationState,
+                onEvent = reservationViewModel::onEvent,
+                onConfirm = {
+                    if (reservationViewModel.uiState.value.orderDraft != null) {
+                        navController.navigate(FakeTicketRoute.ORDER_CONFIRM)
+                    }
+                },
+            )
         }
         composable(FakeTicketRoute.WAIT_SALE) {
             WaitSaleScreen(
@@ -119,13 +131,14 @@ fun FakeTicketNavHost(
         }
         composable(FakeTicketRoute.ORDER_CONFIRM) {
             OrderConfirmScreen(
+                draft = reservationState.orderDraft,
                 onSubmit = { navController.navigate(FakeTicketRoute.PAYMENT) },
                 onBack = { navController.popBackStack() }
             )
         }
         composable(FakeTicketRoute.PAYMENT) {
             PaymentScreen(
-                onPay = { navController.navigate(FakeTicketRoute.SUCCESS) },
+                draft = reservationState.orderDraft,
                 onBack = { navController.popBackStack() }
             )
         }

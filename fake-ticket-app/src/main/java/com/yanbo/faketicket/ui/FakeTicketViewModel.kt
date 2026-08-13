@@ -6,7 +6,6 @@ import com.yanbo.faketicket.data.InMemoryTicketRepository
 import com.yanbo.faketicket.data.InventoryStore
 import com.yanbo.faketicket.data.TicketRepository
 import com.yanbo.faketicket.domain.model.OrderDraft
-import com.yanbo.faketicket.domain.model.PaymentResult
 import com.yanbo.faketicket.scenario.FakeTicketScenario
 import com.yanbo.faketicket.scenario.ScenarioController
 import com.yanbo.faketicket.scenario.ScenarioState
@@ -40,7 +39,6 @@ class FakeTicketViewModel(
             FakeTicketUiEvent.IncreaseQuantity -> increaseQuantity()
             FakeTicketUiEvent.ConfirmTicket -> confirmTicket()
             FakeTicketUiEvent.SubmitOrder -> submitOrder()
-            FakeTicketUiEvent.Pay -> pay()
             FakeTicketUiEvent.BackHome -> backHome()
             FakeTicketUiEvent.Back -> back()
         }
@@ -181,21 +179,6 @@ class FakeTicketViewModel(
             it.copy(
                 order = order,
                 currentRoute = "payment",
-                errorMessage = null
-            )
-        }
-    }
-
-    private fun pay() {
-        val order = _uiState.value.order
-        if (order == null) {
-            _uiState.update { it.copy(errorMessage = "没有待支付的订单") }
-            return
-        }
-        _uiState.update {
-            it.copy(
-                paymentResult = PaymentResult(success = true, orderId = order.orderId),
-                currentRoute = "success",
                 errorMessage = null
             )
         }

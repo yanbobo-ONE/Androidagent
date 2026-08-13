@@ -1,6 +1,7 @@
 package com.yanbo.faketicket.ui.discovery
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,9 +22,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +47,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yanbo.faketicket.ui.components.FakeTicketTestTags
+import com.yanbo.faketicket.domain.reservation.ReservationBlockReason
+import com.yanbo.faketicket.domain.reservation.ReservationFixture
+import com.yanbo.faketicket.ui.reservation.ReservationUiEvent
+import com.yanbo.faketicket.ui.reservation.ReservationUiState
 
 private val PageBackground = Color(0xFFF6F7F9)
 private val SurfaceColor = Color(0xFFFFFFFF)
@@ -496,7 +504,11 @@ private fun DetailLine(
 }
 
 @Composable
-fun ReservationSelectDiscoveryScreen() {
+fun ReservationSelectDiscoveryScreen(
+    state: ReservationUiState,
+    onEvent: (ReservationUiEvent) -> Unit,
+    onConfirm: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -530,7 +542,94 @@ fun ReservationSelectDiscoveryScreen() {
                 fontSize = 13.sp,
             )
         }
-        Spacer(Modifier.weight(1f))
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .testTag(FakeTicketTestTags.LIST_RESERVATION_OPTIONS),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                horizontal = 16.dp,
+                vertical = 14.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item {
+                SectionLabel("场次")
+            }
+            items(ReservationFixture.sessions, key = { it.id }) { session ->
+                SelectionRow(
+                    selected = state.selection.sessionId == session.id,
+                    label = session.displayText,
+                    tag = FakeTicketTestTags.session(session.id),
+                    onClick = { onEvent(ReservationUiEvent.SelectSession(session.id)) },
+                )
+            }
+            item {
+                SectionLabel("票档")
+            }
+            items(ReservationFixture.ticketTiers, key = { it.id }) { tier ->
+                SelectionRow(
+                    selected = state.selection.tierId == tier.id,
+                    label = "¥${tier.priceYuan}",
+                    tag = FakeTicketTestTags.tier(tier.id),
+                    onClick = { onEvent(ReservationUiEvent.SelectTier(tier.id)) },
+                )
+            }
+            item {
+                SectionLabel("数量")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = { onEvent(ReservationUiEvent.DecreaseQuantity) },
+                        enabled = state.selection.quantity > 1,
+                        modifier = Modifier.testTag(FakeTicketTestTags.QUANTITY_DECREASE),
+                    ) {
+                        Text("−", fontSize = 22.sp)
+                    }
+                    Text(
+                        text = state.selection.quantity.toString(),
+                        modifier = Modifier.testTag(FakeTicketTestTags.QUANTITY_VALUE),
+                        color = PrimaryText,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    TextButton(
+                        onClick = { onEvent(ReservationUiEvent.IncreaseQuantity) },
+                        enabled = state.selection.quantity < 2,
+                        modifier = Modifier.testTag(FakeTicketTestTags.QUANTITY_INCREASE),
+                    ) {
+                        Text("+", fontSize = 22.sp)
+                    }
+                }
+            }
+            item {
+                SectionLabel("实名观演人")
+            }
+            items(ReservationFixture.attendeeProfiles, key = { it.id }) { profile ->
+                val selected = profile.id in state.selection.attendeeProfileIds
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(SurfaceColor, RoundedCornerShape(6.dp))
+                        .clickable { onEvent(ReservationUiEvent.ToggleAttendee(profile.id)) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .testTag(FakeTicketTestTags.attendee(profile.id)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(
+                        checked = selected,
+                        onCheckedChange = {
+                            onEvent(ReservationUiEvent.ToggleAttendee(profile.id))
+                        },
+                    )
+                    Text("观演人 ${profile.displayName}", color = PrimaryText, fontSize = 15.sp)
+                }
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -538,16 +637,65 @@ fun ReservationSelectDiscoveryScreen() {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Button(
-                onClick = {},
-                enabled = false,
+                onClick = {
+                    onEvent(ReservationUiEvent.ConfirmReservation)
+                    onConfirm()
+                },
+                enabled = state.canConfirm,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
                     .testTag(FakeTicketTestTags.ACTION_CONFIRM_RESERVATION),
                 shape = RoundedCornerShape(6.dp),
             ) {
-                Text("确定", letterSpacing = 0.sp)
+                Text(confirmButtonText(state), letterSpacing = 0.sp)
             }
         }
     }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        color = PrimaryText,
+        fontSize = 16.sp,
+        fontWeight = FontWeight.SemiBold,
+    )
+}
+
+@Composable
+private fun SelectionRow(
+    selected: Boolean,
+    label: String,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SurfaceColor, RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Text(label, color = PrimaryText, fontSize = 15.sp)
+    }
+}
+
+private fun confirmButtonText(state: ReservationUiState): String = when (state.blockReason) {
+    ReservationBlockReason.SESSION_REQUIRED,
+    ReservationBlockReason.SESSION_INVALID,
+    -> "请选择场次"
+    ReservationBlockReason.TIER_REQUIRED,
+    ReservationBlockReason.TIER_INVALID,
+    -> "请选择票档"
+    ReservationBlockReason.ATTENDEE_REQUIRED,
+    ReservationBlockReason.ATTENDEE_AMBIGUOUS,
+    -> "请选择 ${state.selection.quantity} 位观演人"
+    ReservationBlockReason.TOTAL_LIMIT_EXCEEDED -> "总额超过 ¥${ReservationFixture.maximumTotalYuan}"
+    ReservationBlockReason.QUANTITY_OUT_OF_RANGE -> "数量不可用"
+    null -> "确定 · ¥${state.totalPriceYuan}"
 }

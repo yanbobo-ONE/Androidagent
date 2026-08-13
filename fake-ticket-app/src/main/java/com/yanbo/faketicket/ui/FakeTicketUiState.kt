@@ -2,7 +2,6 @@ package com.yanbo.faketicket.ui
 
 import com.yanbo.faketicket.domain.model.Concert
 import com.yanbo.faketicket.domain.model.FakeOrder
-import com.yanbo.faketicket.domain.model.PaymentResult
 
 data class FakeTicketUiState(
     val currentRoute: String = "home",
@@ -12,7 +11,6 @@ data class FakeTicketUiState(
     val selectedTierId: String? = null,
     val quantity: Int = 1,
     val order: FakeOrder? = null,
-    val paymentResult: PaymentResult? = null,
     val errorMessage: String? = null
 )
 
@@ -28,7 +26,6 @@ sealed interface FakeTicketUiEvent {
     data object IncreaseQuantity : FakeTicketUiEvent
     data object ConfirmTicket : FakeTicketUiEvent
     data object SubmitOrder : FakeTicketUiEvent
-    data object Pay : FakeTicketUiEvent
     data object BackHome : FakeTicketUiEvent
     data object Back : FakeTicketUiEvent
 }
