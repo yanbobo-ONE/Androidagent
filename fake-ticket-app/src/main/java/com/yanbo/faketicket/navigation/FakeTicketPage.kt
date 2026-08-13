@@ -2,9 +2,9 @@ package com.yanbo.faketicket.navigation
 
 enum class FakeTicketPage(val route: String, val tag: String) {
     HOME("home", "page_home"),
-    SEARCH("search", "page_search"),
     SEARCH_RESULTS("search_results", "page_search_results"),
-    DETAIL("detail", "page_detail"),
+    PERFORMANCE_DETAIL("performance_detail", "page_performance_detail"),
+    RESERVATION_SELECT("reservation_select", "page_reservation_select"),
     WAIT_SALE("wait_sale", "page_wait_sale"),
     BUY_READY("buy_ready", "page_buy_ready"),
     TICKET_SELECT("ticket_select", "page_ticket_select"),

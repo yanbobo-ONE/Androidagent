@@ -2,19 +2,21 @@ package com.yanbo.faketicket.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavType
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.yanbo.faketicket.ui.discovery.HomeDiscoveryScreen
+import com.yanbo.faketicket.ui.discovery.PerformanceDetailDiscoveryScreen
+import com.yanbo.faketicket.ui.discovery.ReservationSelectDiscoveryScreen
+import com.yanbo.faketicket.ui.discovery.SearchResultsDiscoveryScreen
 import com.yanbo.faketicket.ui.screens.BuyReadyScreen
-import com.yanbo.faketicket.ui.screens.DetailScreen
-import com.yanbo.faketicket.ui.screens.HomeScreen
 import com.yanbo.faketicket.ui.screens.LoginRequiredScreen
 import com.yanbo.faketicket.ui.screens.NetworkErrorScreen
 import com.yanbo.faketicket.ui.screens.OrderConfirmScreen
 import com.yanbo.faketicket.ui.screens.PaymentScreen
-import com.yanbo.faketicket.ui.screens.SearchResultsScreen
-import com.yanbo.faketicket.ui.screens.SearchScreen
 import com.yanbo.faketicket.ui.screens.SoldOutScreen
 import com.yanbo.faketicket.ui.screens.SuccessScreen
 import com.yanbo.faketicket.ui.screens.TicketSelectScreen
@@ -31,27 +33,34 @@ fun FakeTicketNavHost(
         startDestination = FakeTicketRoute.HOME
     ) {
         composable(FakeTicketRoute.HOME) {
-            HomeScreen(
-                onOpenSearch = { navController.navigate(FakeTicketRoute.SEARCH) }
+            HomeDiscoveryScreen(
+                onSearch = { query ->
+                    navController.navigate(FakeTicketRoute.searchResults(query))
+                },
             )
         }
-        composable(FakeTicketRoute.SEARCH) {
-            SearchScreen(
-                onSubmit = { navController.navigate(FakeTicketRoute.SEARCH_RESULTS) },
-                onBack = { navController.popBackStack() }
+        composable(
+            route = FakeTicketRoute.SEARCH_RESULTS_PATTERN,
+            arguments = listOf(
+                navArgument(FakeTicketRoute.SEARCH_QUERY) { type = NavType.StringType },
+            ),
+        ) { entry ->
+            SearchResultsDiscoveryScreen(
+                query = entry.arguments?.getString(FakeTicketRoute.SEARCH_QUERY).orEmpty(),
+                onOpenSanya = {
+                    navController.navigate(FakeTicketRoute.PERFORMANCE_DETAIL)
+                },
             )
         }
-        composable(FakeTicketRoute.SEARCH_RESULTS) {
-            SearchResultsScreen(
-                onResultClick = { navController.navigate(FakeTicketRoute.DETAIL) },
-                onBack = { navController.popBackStack() }
+        composable(FakeTicketRoute.PERFORMANCE_DETAIL) {
+            PerformanceDetailDiscoveryScreen(
+                onReserve = {
+                    navController.navigate(FakeTicketRoute.RESERVATION_SELECT)
+                },
             )
         }
-        composable(FakeTicketRoute.DETAIL) {
-            DetailScreen(
-                onEnterSale = { navController.navigate(FakeTicketRoute.WAIT_SALE) },
-                onBack = { navController.popBackStack() }
-            )
+        composable(FakeTicketRoute.RESERVATION_SELECT) {
+            ReservationSelectDiscoveryScreen()
         }
         composable(FakeTicketRoute.WAIT_SALE) {
             WaitSaleScreen(

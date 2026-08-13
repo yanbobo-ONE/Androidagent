@@ -31,21 +31,21 @@ class FakeTicketPageContractTest {
     }
 
     @Test
-    fun `SEARCH has correct route and tag`() {
-        assertEquals("search", FakeTicketPage.SEARCH.route)
-        assertEquals("page_search", FakeTicketPage.SEARCH.tag)
-    }
-
-    @Test
     fun `SEARCH_RESULTS has correct route and tag`() {
         assertEquals("search_results", FakeTicketPage.SEARCH_RESULTS.route)
         assertEquals("page_search_results", FakeTicketPage.SEARCH_RESULTS.tag)
     }
 
     @Test
-    fun `DETAIL has correct route and tag`() {
-        assertEquals("detail", FakeTicketPage.DETAIL.route)
-        assertEquals("page_detail", FakeTicketPage.DETAIL.tag)
+    fun `PERFORMANCE_DETAIL has correct route and tag`() {
+        assertEquals("performance_detail", FakeTicketPage.PERFORMANCE_DETAIL.route)
+        assertEquals("page_performance_detail", FakeTicketPage.PERFORMANCE_DETAIL.tag)
+    }
+
+    @Test
+    fun `RESERVATION_SELECT has correct route and tag`() {
+        assertEquals("reservation_select", FakeTicketPage.RESERVATION_SELECT.route)
+        assertEquals("page_reservation_select", FakeTicketPage.RESERVATION_SELECT.tag)
     }
 
     @Test
@@ -105,9 +105,9 @@ class FakeTicketPageContractTest {
     @Test
     fun `FakeTicketRoute constants match page routes`() {
         assertEquals(FakeTicketPage.HOME.route, FakeTicketRoute.HOME)
-        assertEquals(FakeTicketPage.SEARCH.route, FakeTicketRoute.SEARCH)
         assertEquals(FakeTicketPage.SEARCH_RESULTS.route, FakeTicketRoute.SEARCH_RESULTS)
-        assertEquals(FakeTicketPage.DETAIL.route, FakeTicketRoute.DETAIL)
+        assertEquals(FakeTicketPage.PERFORMANCE_DETAIL.route, FakeTicketRoute.PERFORMANCE_DETAIL)
+        assertEquals(FakeTicketPage.RESERVATION_SELECT.route, FakeTicketRoute.RESERVATION_SELECT)
         assertEquals(FakeTicketPage.WAIT_SALE.route, FakeTicketRoute.WAIT_SALE)
         assertEquals(FakeTicketPage.BUY_READY.route, FakeTicketRoute.BUY_READY)
         assertEquals(FakeTicketPage.TICKET_SELECT.route, FakeTicketRoute.TICKET_SELECT)
