@@ -392,13 +392,13 @@ private fun PerformanceDetailContent(modifier: Modifier = Modifier) {
                 DetailLine(
                     label = "城市",
                     value = DiscoveryContent.station,
-                    valueModifier = Modifier.testTag(FakeTicketTestTags.TEXT_CITY),
+                    modifier = Modifier.testTag(FakeTicketTestTags.TEXT_CITY),
                 )
                 Spacer(Modifier.height(16.dp))
                 DetailLine(
                     label = "日期",
                     value = DiscoveryContent.fullDateRange,
-                    valueModifier = Modifier.testTag(FakeTicketTestTags.TEXT_DATE_RANGE),
+                    modifier = Modifier.testTag(FakeTicketTestTags.TEXT_DATE_RANGE),
                 )
                 Spacer(Modifier.height(16.dp))
                 DetailLine(label = "场馆", value = DiscoveryContent.venue)
@@ -476,7 +476,7 @@ private fun ReserveButton(
 private fun DetailLine(
     label: String,
     value: String,
-    valueModifier: Modifier = Modifier,
+    modifier: Modifier = Modifier,
 ) {
     Row(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -487,7 +487,7 @@ private fun DetailLine(
         )
         Text(
             text = value,
-            modifier = valueModifier.weight(1f),
+            modifier = modifier.weight(1f),
             color = PrimaryText,
             fontSize = 15.sp,
             lineHeight = 22.sp,

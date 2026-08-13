@@ -14,10 +14,10 @@
 | `./gradlew :fake-ticket-app:testDebugUnitTest :android-agent:testDebugUnitTest --rerun-tasks --console=plain` | 0 | JVM 153 项，失败 0、错误 0、跳过 0；FakeTicket 71 项，AndroidAgent 82 项 |
 | `./gradlew :fake-ticket-app:lintDebug :android-agent:lintDebug --rerun-tasks --console=plain` | 0 | FakeTicket 7 条 Warning、AndroidAgent 50 条 Warning，Error 0 |
 | `./gradlew :fake-ticket-app:assembleDebug :android-agent:assembleDebug :fake-ticket-app:assembleDebugAndroidTest --rerun-tasks --console=plain` | 0 | 两个 debug APK 与 FakeTicket test APK 构建成功 |
-| `ANDROID_SERIAL="$TASK_DEVICE_SERIAL" ./gradlew :fake-ticket-app:connectedDebugAndroidTest --rerun-tasks --console=plain` | 0 | 真机 8 项，失败 0、错误 0、跳过 0，用时 20.187 秒 |
-| `./gradlew :fake-ticket-app:lintDebug --rerun-tasks --console=plain` | 0 | 最终 AndroidTest 调整后复跑，构建成功，7 条 Warning、Error 0 |
+| `ANDROID_SERIAL="$TASK_DEVICE_SERIAL" ./gradlew :fake-ticket-app:connectedDebugAndroidTest --rerun-tasks --console=plain` | 0 | 最终真机重验 8 项，失败 0、错误 0、跳过 0，用时 20.487 秒 |
+| `./gradlew :fake-ticket-app:lintDebug --rerun-tasks --console=plain` | 0 | 最终调整后复跑，构建成功，6 条既有 Warning、Error 0 |
 
-Lint 警告为既有 SDK、Launcher 图标、默认 Locale 与 Compose Modifier 规则提示；本阶段没有 Lint Error。APK 产物为 `fake-ticket-app-debug.apk`（9,908,251 bytes）、`android-agent-debug.apk`（54,886,674 bytes）和 `fake-ticket-app-debug-androidTest.apk`（997,314 bytes）。
+完整门禁首次记录到 FakeTicket 7 条 Warning，其中 1 条 Compose Modifier 参数命名提示由本阶段引入；提交后审计已修复，最终 FakeTicket 只剩 6 条既有 SDK、Launcher 图标与默认 Locale 警告，Error 0。AndroidAgent 仍为 50 条既有 Warning、Error 0。APK 产物为 `fake-ticket-app-debug.apk`（9,908,251 bytes）、`android-agent-debug.apk`（54,886,674 bytes）和 `fake-ticket-app-debug-androidTest.apk`（997,314 bytes）。
 
 ## 真机覆盖
 
@@ -49,6 +49,7 @@ Lint 警告为既有 SDK、Launcher 图标、默认 Locale 与 Compose Modifier 
 2. 首次真机发现流程有 4 项失败，首页缺少 `input_home_search`；实现四页 Compose 骨架和 canonical 导航后转绿。
 3. vivo 真机旋转期间直接等待 Compose idle 曾触发布局测量异常，且从测试进程执行 UIAutomator dump 不稳定；旋转用例改为每页独立启动，并通过只读 Accessibility 根节点断言当前有效布局，最终 8 项全绿。
 4. 初次 Unified Test Platform 运行时设备锁屏导致安装生命周期失败；仅使用标准唤醒和关闭系统键盘锁后重跑通过，未绕过设备安全机制。
+5. 提交后 Lint 审计发现本阶段新增 1 条 `ModifierParameter` Warning；将 `DetailLine` 的参数改为 Compose 约定名称 `modifier` 后复跑消除。
 
 ## 限制与下一门禁
 
