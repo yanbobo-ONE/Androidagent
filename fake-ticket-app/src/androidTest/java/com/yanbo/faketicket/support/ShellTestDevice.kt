@@ -16,12 +16,13 @@ object ShellTestDevice {
         }
     }
 
-    fun launchFakeTicket() {
+    fun launchFakeTicket(scenario: String? = null) {
+        val scenarioArgument = scenario?.let { " --es scenario $it" }.orEmpty()
         val output = run(
             "am start -W -a android.intent.action.MAIN " +
                 "-c android.intent.category.LAUNCHER -f 0x10008000 " +
                 "--windowingMode 1 " +
-                "-n com.yanbo.faketicket/.MainActivity",
+                "-n com.yanbo.faketicket/.MainActivity" + scenarioArgument,
         )
         check("Status: ok" in output) { "FakeTicket launch failed: $output" }
         waitForFakeTicketForeground()
@@ -37,11 +38,14 @@ object ShellTestDevice {
         error("Display did not reach rotation $expectedRotation")
     }
 
-    fun capturePrivatePng(fileName: String): File {
+    fun capturePrivatePng(
+        fileName: String,
+        privateDirectoryName: String = "stage-v2-02",
+    ): File {
         waitForUiStable()
         waitForFakeTicketForeground()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val directory = File(instrumentation.targetContext.filesDir, "stage-v2-02")
+        val directory = File(instrumentation.targetContext.filesDir, privateDirectoryName)
         check(directory.exists() || directory.mkdirs()) {
             "Unable to create private screenshot directory: $directory"
         }

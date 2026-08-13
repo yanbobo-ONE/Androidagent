@@ -13,5 +13,10 @@ enum class FakeTicketPage(val route: String, val tag: String) {
     SUCCESS("success", "page_success"),
     SOLD_OUT("sold_out", "page_sold_out"),
     NETWORK_ERROR("network_error", "page_network_error"),
-    LOGIN_REQUIRED("login_required", "page_login_required");
+    LOGIN_REQUIRED("login_required", "page_login_required"),
+    QUEUE("queue", "page_queue"),
+    BLOCKING_DIALOG("blocking_dialog", "page_blocking_dialog"),
+    RISK_CONTROL("risk_control", "page_risk_control"),
+    CAPTCHA("captcha", "page_captcha"),
+    UNKNOWN("unknown", "page_unknown");
 }

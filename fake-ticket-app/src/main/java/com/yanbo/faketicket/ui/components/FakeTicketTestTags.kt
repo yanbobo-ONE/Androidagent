@@ -16,7 +16,20 @@ object FakeTicketTestTags {
     const val TEXT_DATE_RANGE = "text_date_range"
     const val ACTION_RESERVE_OR_BUY = "action_reserve_or_buy"
     const val PAGE_RESERVATION_SELECT = "page_reservation_select"
+    const val LIST_RESERVATION_OPTIONS = "list_reservation_options"
     const val ACTION_CONFIRM_RESERVATION = "action_confirm_reservation"
+    const val SESSION_2026_12_18_1930 = "session_2026_12_18_1930"
+    const val SESSION_2026_12_19_1930 = "session_2026_12_19_1930"
+    const val SESSION_2026_12_20_1930 = "session_2026_12_20_1930"
+    const val TIER_580 = "tier_580"
+    const val TIER_780 = "tier_780"
+    const val TIER_980 = "tier_980"
+    const val TIER_1280 = "tier_1280"
+    const val TIER_1680 = "tier_1680"
+    const val TIER_1980 = "tier_1980"
+    const val TIER_2380 = "tier_2380"
+    const val ATTENDEE_FIXTURE_A = "attendee_fixture_a"
+    const val ATTENDEE_FIXTURE_B = "attendee_fixture_b"
     const val PAGE_DETAIL = "page_detail"
     const val PAGE_WAIT_SALE = "page_wait_sale"
     const val PAGE_BUY_READY = "page_buy_ready"
@@ -27,6 +40,12 @@ object FakeTicketTestTags {
     const val PAGE_SOLD_OUT = "page_sold_out"
     const val PAGE_NETWORK_ERROR = "page_network_error"
     const val PAGE_LOGIN_REQUIRED = "page_login_required"
+    const val PAGE_QUEUE = "page_queue"
+    const val PAGE_QUEUE_FAILED = "page_queue_failed"
+    const val PAGE_BLOCKING_DIALOG = "page_blocking_dialog"
+    const val PAGE_RISK_CONTROL = "page_risk_control"
+    const val PAGE_CAPTCHA = "page_captcha"
+    const val PAGE_UNKNOWN = "page_unknown"
 
     const val ACTION_OPEN_SEARCH = "action_open_search"
     const val INPUT_SEARCH = "input_search"
@@ -54,7 +73,14 @@ object FakeTicketTestTags {
     const val ACTION_DISMISS_DIALOG = "action_dismiss_dialog"
     const val SCENARIO_CONTROL = "scenario_control"
     const val ACTION_RESET_SCENARIO = "action_reset_scenario"
+    const val ACTION_ADVANCE_SALE = "action_advance_sale"
+    const val ACTION_RESOLVE_QUEUE = "action_resolve_queue"
+    const val TEXT_QUEUE_STATUS = "text_queue_status"
     const val ACTION_BACK = "action_back"
+
+    fun session(sessionId: String): String = sessionId.replace('-', '_')
+    fun tier(tierId: String): String = tierId.replace('-', '_')
+    fun attendee(profileId: String): String = profileId.replace('-', '_')
 }
 
 data class BlockingDialogState(

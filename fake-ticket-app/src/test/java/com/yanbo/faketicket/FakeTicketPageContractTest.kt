@@ -8,8 +8,8 @@ import org.junit.Test
 
 class FakeTicketPageContractTest {
     @Test
-    fun `FakeTicketPage has exactly 13 values`() {
-        assertEquals(13, FakeTicketPage.entries.size)
+    fun `FakeTicketPage has exactly 18 values`() {
+        assertEquals(18, FakeTicketPage.entries.size)
     }
 
     @Test
@@ -103,6 +103,20 @@ class FakeTicketPageContractTest {
     }
 
     @Test
+    fun `stage 04 fixture pages have stable routes and tags`() {
+        assertEquals("queue", FakeTicketPage.QUEUE.route)
+        assertEquals("page_queue", FakeTicketPage.QUEUE.tag)
+        assertEquals("blocking_dialog", FakeTicketPage.BLOCKING_DIALOG.route)
+        assertEquals("page_blocking_dialog", FakeTicketPage.BLOCKING_DIALOG.tag)
+        assertEquals("risk_control", FakeTicketPage.RISK_CONTROL.route)
+        assertEquals("page_risk_control", FakeTicketPage.RISK_CONTROL.tag)
+        assertEquals("captcha", FakeTicketPage.CAPTCHA.route)
+        assertEquals("page_captcha", FakeTicketPage.CAPTCHA.tag)
+        assertEquals("unknown", FakeTicketPage.UNKNOWN.route)
+        assertEquals("page_unknown", FakeTicketPage.UNKNOWN.tag)
+    }
+
+    @Test
     fun `FakeTicketRoute constants match page routes`() {
         assertEquals(FakeTicketPage.HOME.route, FakeTicketRoute.HOME)
         assertEquals(FakeTicketPage.SEARCH_RESULTS.route, FakeTicketRoute.SEARCH_RESULTS)
@@ -117,6 +131,11 @@ class FakeTicketPageContractTest {
         assertEquals(FakeTicketPage.SOLD_OUT.route, FakeTicketRoute.SOLD_OUT)
         assertEquals(FakeTicketPage.NETWORK_ERROR.route, FakeTicketRoute.NETWORK_ERROR)
         assertEquals(FakeTicketPage.LOGIN_REQUIRED.route, FakeTicketRoute.LOGIN_REQUIRED)
+        assertEquals(FakeTicketPage.QUEUE.route, FakeTicketRoute.QUEUE)
+        assertEquals(FakeTicketPage.BLOCKING_DIALOG.route, FakeTicketRoute.BLOCKING_DIALOG)
+        assertEquals(FakeTicketPage.RISK_CONTROL.route, FakeTicketRoute.RISK_CONTROL)
+        assertEquals(FakeTicketPage.CAPTCHA.route, FakeTicketRoute.CAPTCHA)
+        assertEquals(FakeTicketPage.UNKNOWN.route, FakeTicketRoute.UNKNOWN)
     }
 
     @Test

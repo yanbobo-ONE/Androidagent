@@ -8,7 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,6 +20,8 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yanbo.faketicket.navigation.FakeTicketNavHost
 import com.yanbo.faketicket.scenario.FakeTicketScenario
+import com.yanbo.faketicket.scenario.ScenarioBuildPolicy
+import com.yanbo.faketicket.scenario.ScenarioInjectionPolicy
 import com.yanbo.faketicket.ui.FakeTicketViewModel
 import com.yanbo.faketicket.ui.components.FakeTicketTestTags
 
@@ -36,11 +38,12 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val viewModel: FakeTicketViewModel = viewModel()
-            val scenarioState by viewModel.scenarioState.collectAsState()
 
-            pendingScenario?.let { scenario ->
-                viewModel.setScenario(scenario)
-                pendingScenario = null
+            LaunchedEffect(pendingScenario) {
+                pendingScenario?.let { scenario ->
+                    viewModel.setScenario(scenario)
+                    pendingScenario = null
+                }
             }
 
             Scaffold(
@@ -62,9 +65,6 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         intent ?: return
         val scenarioName = intent.getStringExtra("scenario") ?: return
-        try {
-            pendingScenario = FakeTicketScenario.valueOf(scenarioName.uppercase())
-        } catch (_: IllegalArgumentException) {
-        }
+        pendingScenario = ScenarioInjectionPolicy(ScenarioBuildPolicy.allowInjection).parse(scenarioName)
     }
 }
