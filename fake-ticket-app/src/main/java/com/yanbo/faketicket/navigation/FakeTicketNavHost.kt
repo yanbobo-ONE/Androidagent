@@ -1,6 +1,9 @@
 package com.yanbo.faketicket.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.NavHostController
@@ -8,6 +11,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.yanbo.faketicket.scenario.FakeTicketScenario
+import com.yanbo.faketicket.ui.FakeTicketViewModel
 import com.yanbo.faketicket.ui.discovery.HomeDiscoveryScreen
 import com.yanbo.faketicket.ui.discovery.PerformanceDetailDiscoveryScreen
 import com.yanbo.faketicket.ui.discovery.ReservationSelectDiscoveryScreen
@@ -25,8 +30,40 @@ import com.yanbo.faketicket.ui.screens.WaitSaleScreen
 @Composable
 fun FakeTicketNavHost(
     modifier: Modifier = Modifier,
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    viewModel: FakeTicketViewModel? = null
 ) {
+    val currentRoute = viewModel?.let { vm ->
+        val state by vm.scenarioState.collectAsState()
+        state.scenario
+    } ?: FakeTicketScenario.NORMAL
+
+    LaunchedEffect(currentRoute) {
+        when (currentRoute) {
+            FakeTicketScenario.SOLD_OUT -> {
+                navController.navigate(FakeTicketRoute.SOLD_OUT) {
+                    popUpTo(FakeTicketRoute.HOME) { inclusive = true }
+                }
+            }
+            FakeTicketScenario.NETWORK_ERROR -> {
+                navController.navigate(FakeTicketRoute.NETWORK_ERROR) {
+                    popUpTo(FakeTicketRoute.HOME) { inclusive = true }
+                }
+            }
+            FakeTicketScenario.LOGIN_REQUIRED -> {
+                navController.navigate(FakeTicketRoute.LOGIN_REQUIRED) {
+                    popUpTo(FakeTicketRoute.HOME) { inclusive = true }
+                }
+            }
+            FakeTicketScenario.UNKNOWN_PAGE -> {
+                navController.navigate(FakeTicketRoute.SOLD_OUT) {
+                    popUpTo(FakeTicketRoute.HOME) { inclusive = true }
+                }
+            }
+            FakeTicketScenario.NORMAL -> {}
+        }
+    }
+
     NavHost(
         modifier = modifier,
         navController = navController,

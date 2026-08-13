@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
         instance = this
 
         val capabilityChecker = AndroidCapabilityChecker(this)
-        viewModel = AgentConsoleViewModel(capabilityChecker)
+        viewModel = AgentConsoleViewModel(capabilityChecker, this)
 
         enableEdgeToEdge()
         setContent {

@@ -77,7 +77,7 @@ class ElementLocatorResolver {
             attemptedSources.add(ElementSource.ACCESSIBILITY_TEXT)
             val normalized = TextNormalizer.normalize(locator.text)
             val candidates = nodes.filter {
-                it.normalizedText != null && matchText(it.normalizedText, normalized, locator.textMatchMode) &&
+                it.normalizedText != null && TextNormalizer.normalize(it.normalizedText) == normalized &&
                         it.visibleToUser && it.enabled
             }
             val valid = candidates.filter { isValidBounds(it.boundsInScreen) }
@@ -92,17 +92,17 @@ class ElementLocatorResolver {
             attemptedSources.add(ElementSource.OCR_TEXT)
             val normalized = TextNormalizer.normalize(locator.text ?: "")
             val candidates = ocrBlocks.filter {
-                it.normalizedText == normalized && it.frameId == frame.frameId
+                TextNormalizer.normalize(it.normalizedText) == normalized && it.frameId == frame.frameId
             }
-            val valid = candidates.filter {
-                it.confidence >= 0.85f && isValidBounds(it.boundingBox) && it.boundingBox.leftPx >= 0 &&
+            val inBounds = candidates.filter {
+                isValidBounds(it.boundingBox) && it.boundingBox.leftPx >= 0 &&
                         it.boundingBox.topPx >= 0 && it.boundingBox.rightPxExclusive <= frame.display.widthPx &&
                         it.boundingBox.bottomPxExclusive <= frame.display.heightPx
             }
-            when (valid.size) {
-                1 -> return ElementLocationResult.Found(valid[0].toLocatedElement(frame))
+            when (inBounds.size) {
+                1 -> return ElementLocationResult.Found(inBounds[0].toLocatedElement(frame))
                 0 -> { /* continue */ }
-                else -> return ElementLocationResult.Ambiguous(ElementSource.OCR_TEXT, valid.size)
+                else -> return ElementLocationResult.Ambiguous(ElementSource.OCR_TEXT, inBounds.size)
             }
         }
 
@@ -142,6 +142,7 @@ class ElementLocatorResolver {
     }
 
     private fun OcrTextBlock.toLocatedElement(frame: ScreenFrame): LocatedElement {
+        val isExecutable = confidence >= 0.85f && confidence.isFinite()
         return LocatedElement(
             source = ElementSource.OCR_TEXT,
             bounds = boundingBox,
@@ -149,7 +150,7 @@ class ElementLocatorResolver {
             ocrBlockId = blockId,
             sourceFrameId = frameId,
             sourceConfidence = confidence,
-            executableEligibility = if (confidence >= 0.85f) ExecutableEligibility.EXECUTABLE else ExecutableEligibility.AUDIT_ONLY,
+            executableEligibility = if (isExecutable) ExecutableEligibility.EXECUTABLE else ExecutableEligibility.AUDIT_ONLY,
             sourceEvidenceIds = listOf(blockId)
         )
     }

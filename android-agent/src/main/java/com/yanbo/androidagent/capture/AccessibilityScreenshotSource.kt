@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.RequiresApi
+import com.yanbo.androidagent.model.CaptureMethod
 import com.yanbo.androidagent.model.DisplaySnapshot
 import com.yanbo.androidagent.model.ScreenFrame
 import java.io.File
@@ -22,21 +23,20 @@ class AccessibilityScreenshotSource(
 
     override suspend fun capture(observationId: String, display: DisplaySnapshot): ScreenCaptureResult {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            return ScreenCaptureResult.Rejected("API_LEVEL", "Accessibility 截图需要 API 30+")
+            return ScreenCaptureResult.Rejected(ScreenCaptureRejection.NoDisplay)
         }
         if (closed) {
-            return ScreenCaptureResult.Failure("CLOSED", false, "Source 已关闭")
+            return ScreenCaptureResult.Failure("CLOSED", false)
         }
 
         return try {
             val bitmap = captureViaAccessibility() ?: return ScreenCaptureResult.Failure(
                 "TAKE_SCREENSHOT_FAILED",
-                true,
-                "Accessibility 截图失败"
+                true
             )
-            encodeFrame(observationId, bitmap, display, "ACCESSIBILITY")
+            encodeFrame(observationId, bitmap, display, CaptureMethod.ACCESSIBILITY)
         } catch (e: Exception) {
-            ScreenCaptureResult.Failure("CAPTURE_EXCEPTION", true, "截图异常: ${e.message}")
+            ScreenCaptureResult.Failure("CAPTURE_EXCEPTION", true)
         }
     }
 
@@ -76,13 +76,13 @@ class AccessibilityScreenshotSource(
         return result
     }
 
-    private fun encodeFrame(observationId: String, bitmap: Bitmap, display: DisplaySnapshot, source: String): ScreenCaptureResult {
+    private fun encodeFrame(observationId: String, bitmap: Bitmap, display: DisplaySnapshot, method: CaptureMethod): ScreenCaptureResult {
         return try {
             val frameId = UUID.randomUUID().toString()
-            val file = File(createTempDir(), "$frameId.png")
+            val file = File(createTempDir(), "$frameId.webp")
 
             FileOutputStream(file).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                bitmap.compress(Bitmap.CompressFormat.WEBP, 100, out)
             }
 
             val frame = ScreenFrame(
@@ -90,15 +90,17 @@ class AccessibilityScreenshotSource(
                 display = display,
                 capturedAtEpochMs = System.currentTimeMillis(),
                 capturedAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime(),
-                captureMethod = source,
+                captureMethod = method,
+                pixels = null,
                 privateRelativePath = file.absolutePath,
                 sha256 = computeSha256(file),
+                containsSecureContent = false,
                 isValid = true
             )
 
             ScreenCaptureResult.Success(frame)
         } catch (e: Exception) {
-            ScreenCaptureResult.Failure("ENCODE_FAILED", true, "编码失败: ${e.message}")
+            ScreenCaptureResult.Failure("ENCODE_FAILED", true)
         } finally {
             bitmap.recycle()
         }

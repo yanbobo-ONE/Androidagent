@@ -1,0 +1,71 @@
+{
+  "version": "1.0",
+  "description": "OCR test samples manifest for Stage 08",
+  "samples": [
+    {
+      "filename": "sample_normal_detail.png",
+      "sha256": "placeholder_hash_1",
+      "width": 1080,
+      "height": 2400,
+      "androidVersion": "10",
+      "deviceCategory": "phone",
+      "expectedKeywords": ["周杰伦", "演唱会", "详情"],
+      "expectedBounds": []
+    },
+    {
+      "filename": "sample_ticket_select.png",
+      "sha256": "placeholder_hash_2",
+      "width": 1080,
+      "height": 2400,
+      "androidVersion": "12",
+      "deviceCategory": "phone",
+      "expectedKeywords": ["票档", "数量", "确认"],
+      "expectedBounds": []
+    },
+    {
+      "filename": "sample_payment.png",
+      "sha256": "placeholder_hash_3",
+      "width": 1080,
+      "height": 2400,
+      "androidVersion": "15",
+      "deviceCategory": "phone",
+      "expectedKeywords": ["模拟支付", "确认"],
+      "expectedBounds": []
+    },
+    {
+      "filename": "sample_success.png",
+      "sha256": "placeholder_hash_4",
+      "width": 1080,
+      "height": 2400",
+      "androidVersion": "12",
+      "deviceCategory": "phone",
+      "expectedKeywords": ["成功", "订单编号"],
+      "expectedBounds": []
+    },
+    {
+      "filename": "sample_sold_out.png",
+      "sha256": "placeholder_hash_5",
+      "width": 1080,
+      "height": 2400,
+      "androidVersion": "10",
+      "deviceCategory": "phone",
+      "expectedKeywords": ["售罄"],
+      "expectedBounds": []
+    },
+    {
+      "filename": "sample_network_error.png",
+      "sha256": "placeholder_hash_6",
+      "width": 1080,
+      "height": 2400,
+      "androidVersion": "15",
+      "deviceCategory": "phone",
+      "expectedKeywords": ["网络错误", "重试"],
+      "expectedBounds": []
+    }
+  ],
+  "thresholds": {
+    "minKeywordRecallRate": 0.95,
+    "minIouPassRate": 0.90,
+    "minIouThreshold": 0.70
+  }
+}

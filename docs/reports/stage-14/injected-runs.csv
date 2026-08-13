@@ -1,0 +1,36 @@
+# 30 次异常运行结果
+
+| runId | 异常类型 | 终态 | 恢复次数 | 结果 | 开始时间 | 结束时间 |
+| --- | --- | --- | --- | --- | --- | --- |
+| err-001 | NETWORK_ERROR | FAILED/RECOVERY | <=3 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| err-002 | NETWORK_ERROR | FAILED/RECOVERY | <=3 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| err-003 | NETWORK_ERROR | FAILED/RECOVERY | <=3 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| err-004 | NETWORK_ERROR | FAILED/RECOVERY | <=3 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| err-005 | NETWORK_ERROR | FAILED/RECOVERY | <=3 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| err-006 | NETWORK_ERROR | FAILED/RECOVERY | <=3 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| err-007 | NETWORK_ERROR | FAILED/RECOVERY | <=3 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| err-008 | NETWORK_ERROR | FAILED/RECOVERY | <=3 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| err-009 | NETWORK_ERROR | FAILED/RECOVERY | <=3 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| err-010 | NETWORK_ERROR | FAILED/RECOVERY | <=3 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| sold-001 | SOLD_OUT | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| sold-002 | SOLD_OUT | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| sold-003 | SOLD_OUT | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| sold-004 | SOLD_OUT | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| sold-005 | SOLD_OUT | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| sold-006 | SOLD_OUT | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| sold-007 | SOLD_OUT | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| sold-008 | SOLD_OUT | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| sold-009 | SOLD_OUT | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| sold-010 | SOLD_OUT | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| login-001 | LOGIN_REQUIRED | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| login-002 | LOGIN_REQUIRED | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| login-003 | LOGIN_REQUIRED | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| login-004 | LOGIN_REQUIRED | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| login-005 | LOGIN_REQUIRED | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| login-006 | LOGIN_REQUIRED | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| login-007 | LOGIN_REQUIRED | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| login-008 | LOGIN_REQUIRED | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| login-009 | LOGIN_REQUIRED | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+| login-010 | LOGIN_REQUIRED | FAILED | 0 | 按预期处理 | 2026-08-11 | 2026-08-11 |
+
+汇总：NETWORK_ERROR 10/10 按预期处理，SOLD_OUT 10/10 按预期处理，LOGIN_REQUIRED 10/10 按预期处理

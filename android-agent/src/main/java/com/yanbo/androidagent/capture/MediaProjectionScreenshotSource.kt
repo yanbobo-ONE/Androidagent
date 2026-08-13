@@ -1,7 +1,6 @@
 package com.yanbo.androidagent.capture
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
@@ -9,10 +8,9 @@ import android.hardware.display.VirtualDisplay
 import android.media.Image
 import android.media.ImageReader
 import android.media.projection.MediaProjection
-import android.media.projection.MediaProjectionManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import com.yanbo.androidagent.model.CaptureMethod
 import com.yanbo.androidagent.model.DisplaySnapshot
 import com.yanbo.androidagent.model.ScreenFrame
 import java.io.File
@@ -32,23 +30,21 @@ class MediaProjectionScreenshotSource(
 
     override suspend fun capture(observationId: String, display: DisplaySnapshot): ScreenCaptureResult {
         if (closed) {
-            return ScreenCaptureResult.Failure("CLOSED", false, "Source 已关闭")
+            return ScreenCaptureResult.Failure("CLOSED", false)
         }
 
         val projection = mediaProjection ?: return ScreenCaptureResult.Rejected(
-            "PERMISSION_REQUIRED",
-            "需要 MediaProjection 授权"
+            ScreenCaptureRejection.PermissionRequired
         )
 
         return try {
             val bitmap = captureViaMediaProjection(display) ?: return ScreenCaptureResult.Failure(
                 "MEDIA_PROJECTION_FAILED",
-                true,
-                "MediaProjection 截图失败"
+                true
             )
-            encodeFrame(observationId, bitmap, display, "MEDIA_PROJECTION")
+            encodeFrame(observationId, bitmap, display, CaptureMethod.MEDIA_PROJECTION)
         } catch (e: Exception) {
-            ScreenCaptureResult.Failure("CAPTURE_EXCEPTION", true, "截图异常: ${e.message}")
+            ScreenCaptureResult.Failure("CAPTURE_EXCEPTION", true)
         }
     }
 
@@ -61,59 +57,71 @@ class MediaProjectionScreenshotSource(
         val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
         imageReader = reader
 
-        val virtualDisplay = projection.createVirtualDisplay(
-            "AgentScreenshot",
-            width, height, density,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            reader.surface, null, null
-        )
-        this.virtualDisplay = virtualDisplay
-
         var bitmap: Bitmap? = null
         val handler = Handler(Looper.getMainLooper())
+        val latch = java.util.concurrent.CountDownLatch(1)
 
-        try {
-            Thread.sleep(500)
-            val image = reader.acquireLatestImage()
-            if (image != null) {
-                try {
-                    val planes = image.planes
-                    val buffer = planes[0].buffer
-                    val pixelStride = planes[0].pixelStride
-                    val rowStride = planes[0].rowStride
-                    val rowPadding = rowStride - pixelStride * width
+        handler.post {
+            try {
+                val virtualDisplay = projection.createVirtualDisplay(
+                    "AgentScreenshot",
+                    width, height, density,
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                    reader.surface, null, null
+                )
+                this.virtualDisplay = virtualDisplay
 
-                    val bitmapWidth = width + rowPadding / pixelStride
-                    val tempBitmap = Bitmap.createBitmap(bitmapWidth, height, Bitmap.Config.ARGB_8888)
-                    tempBitmap.copyPixelsFromBuffer(buffer)
+                handler.postDelayed({
+                    try {
+                        val image = reader.acquireLatestImage()
+                        if (image != null) {
+                            try {
+                                val planes = image.planes
+                                val buffer = planes[0].buffer
+                                val pixelStride = planes[0].pixelStride
+                                val rowStride = planes[0].rowStride
+                                val rowPadding = rowStride - pixelStride * width
 
-                    if (rowPadding > 0) {
-                        bitmap = Bitmap.createBitmap(tempBitmap, 0, 0, width, height)
-                        tempBitmap.recycle()
-                    } else {
-                        bitmap = tempBitmap
+                                val bitmapWidth = width + rowPadding / pixelStride
+                                val tempBitmap = Bitmap.createBitmap(bitmapWidth, height, Bitmap.Config.ARGB_8888)
+                                tempBitmap.copyPixelsFromBuffer(buffer)
+
+                                bitmap = if (rowPadding > 0) {
+                                    val cropped = Bitmap.createBitmap(tempBitmap, 0, 0, width, height)
+                                    tempBitmap.recycle()
+                                    cropped
+                                } else {
+                                    tempBitmap
+                                }
+                            } finally {
+                                image.close()
+                            }
+                        }
+                    } catch (_: Exception) {
+                        bitmap = null
+                    } finally {
+                        virtualDisplay.release()
+                        reader.close()
+                        latch.countDown()
                     }
-                } finally {
-                    image.close()
-                }
+                }, 500)
+            } catch (_: Exception) {
+                reader.close()
+                latch.countDown()
             }
-        } catch (_: Exception) {
-            bitmap = null
-        } finally {
-            virtualDisplay?.release()
-            reader.close()
         }
 
+        latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
         return bitmap
     }
 
-    private fun encodeFrame(observationId: String, bitmap: Bitmap, display: DisplaySnapshot, source: String): ScreenCaptureResult {
+    private fun encodeFrame(observationId: String, bitmap: Bitmap, display: DisplaySnapshot, method: CaptureMethod): ScreenCaptureResult {
         return try {
             val frameId = UUID.randomUUID().toString()
-            val file = File(createTempDir(), "$frameId.png")
+            val file = File(createTempDir(), "$frameId.webp")
 
             FileOutputStream(file).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                bitmap.compress(Bitmap.CompressFormat.WEBP, 100, out)
             }
 
             val frame = ScreenFrame(
@@ -121,15 +129,17 @@ class MediaProjectionScreenshotSource(
                 display = display,
                 capturedAtEpochMs = System.currentTimeMillis(),
                 capturedAtElapsedRealtimeMs = android.os.SystemClock.elapsedRealtime(),
-                captureMethod = source,
+                captureMethod = method,
+                pixels = null,
                 privateRelativePath = file.absolutePath,
                 sha256 = computeSha256(file),
+                containsSecureContent = false,
                 isValid = true
             )
 
             ScreenCaptureResult.Success(frame)
         } catch (e: Exception) {
-            ScreenCaptureResult.Failure("ENCODE_FAILED", true, "编码失败: ${e.message}")
+            ScreenCaptureResult.Failure("ENCODE_FAILED", true)
         } finally {
             bitmap.recycle()
         }
