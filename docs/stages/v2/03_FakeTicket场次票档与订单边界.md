@@ -1,6 +1,6 @@
 # 阶段 03：FakeTicket 场次票档与订单边界
 
-- 状态：`REVALIDATION_REQUIRED`
+- 状态：`READY`
 - 前置：阶段 02 `VERIFIED`
 
 ## 目标
