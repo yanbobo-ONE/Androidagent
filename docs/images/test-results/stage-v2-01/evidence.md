@@ -1,10 +1,10 @@
 # 阶段 01 脱敏证据索引
 
-日期：2026-08-12
+日期：2026-08-13
 
 工作目录：`/Users/yanbo/project/android-agent`
 
-最终结论：`FAILED`
+最终结论：`VERIFIED`
 
 ## 命令结果
 
@@ -13,7 +13,7 @@
 | Gradle 环境 | `./gradlew --version` | 0 | Gradle 8.11.1，JVM 17.0.20 |
 | 工程结构 | `./gradlew projects --console=plain` | 0 | 仅 `:fake-ticket-app` 与 `:android-agent` |
 | 实际任务 | 根项目与两模块 `tasks --all` | 0 | 所需测试、Lint、构建、connected task 存在；`wrapper` 仅在根项目 |
-| 双模块 JVM 测试 | 两模块 `testDebugUnitTest --rerun-tasks` | 0 | 69 + 79 个测试通过 |
+| 双模块 JVM 测试 | 两模块 `testDebugUnitTest --rerun-tasks` | 0 | 69 + 82 个测试通过，无失败/错误/跳过 |
 | Debug 与测试 APK 构建 | 两模块 `assembleDebug`、`assembleDebugAndroidTest` | 0 | 四个 APK 生成成功 |
 | Lint 红态 | AndroidAgent `lintDebug --rerun-tasks`（修复前） | 1 | 7 个 `NewApi` errors |
 | Lint 绿态 | 两模块 `lintDebug --rerun-tasks`（修复后） | 0 | FakeTicket 0 errors；AndroidAgent 0 errors |
@@ -21,8 +21,11 @@
 | FakeTicket 真机重验 | 允许安装后重新运行同一命令 | 人工终止 | 安装成功并启动 1 个测试，但长期挂起且未正常完成 |
 | tracing 依赖红绿 | 四条 debug 运行时配置与 `javap` | 0 | 1.0.0 缺少 runner 所需方法；升级后四条配置均为 1.1.0 |
 | tracing 修复后真机重验 | 固定 vivo 运行 FakeTicket `connectedDebugAndroidTest` | 1 | tracer 正常注册；ActivityScenario 启动前挂起，诊断清理导致 instrumentation 终止 |
+| vivo 兼容启动最终重验 | 固定 vivo 分别运行两模块 `connectedDebugAndroidTest` | 0 / 0 | 两模块各 1 个测试通过，无失败/错误/跳过 |
 | release 证书门禁 | `:android-agent:preReleaseBuild --rerun-tasks` | 1（预期） | 缺少 release 允许摘要时阻断构建 |
 | 调试签名一致性 | `apksigner verify --print-certs` 与生成字段比较 | 0 | 一致；摘要值未保存 |
+| 错误签名负向 | `TargetAppIdentityVerifierTest` | 0 | 未批准摘要以 `SIGNATURE_MISMATCH` 拒绝 |
+| 人工冷启动与旋转 | 两主 APK 安装、冷启动、`ROTATION_0/1` UI 核对 | 0 | 两应用前台包和首屏文字正确；设备设置已恢复 |
 
 ## 首次失败与修复证据
 
@@ -65,3 +68,20 @@ AndroidAgent 真机测试、两个应用的人工启动与旋转验证未执行�
 - `fake-ticket-app/build/reports/androidTests/connected/debug/index.html`
 - `fake-ticket-app/build/outputs/androidTest-results/connected/debug/V2453A - 16/test-result.textproto`
 - `fake-ticket-app/build/outputs/androidTest-results/connected/debug/V2453A - 16/logcat-com.yanbo.faketicket.MainActivityTest-showsHomeScreenAfterLaunch.txt`
+
+## 最终通过证据
+
+vivo V2453A（Android 16 / API 36）上，启动测试改为通过 AndroidJUnitRunner 的 `UiAutomation` 发出明确的自研 launcher component，避开厂商对 `Instrumentation.startActivitySync()` 的冻结行为。FakeTicketApp 与 AndroidAgent 的 connected XML 均为 `tests=1`、`failures=0`、`errors=0`、`skipped=0`。
+
+两个主 APK 重新安装后，FakeTicketApp 冷启动为 516 ms，AndroidAgent 冷启动为 633 ms；两个应用在 `ROTATION_0` 与 `ROTATION_1` 下分别保留“首页”和“Agent 控制台”，且前台包正确。设备已恢复锁定竖屏，临时 UI dump 已删除。
+
+最终本地报告：
+
+- `fake-ticket-app/build/reports/androidTests/connected/debug/index.html`
+- `android-agent/build/reports/androidTests/connected/debug/index.html`
+- `fake-ticket-app/build/reports/tests/testDebugUnitTest/index.html`
+- `android-agent/build/reports/tests/testDebugUnitTest/index.html`
+- `fake-ticket-app/build/reports/lint-results-debug.html`
+- `android-agent/build/reports/lint-results-debug.html`
+
+安全负向包括：错误签名摘要以 `SIGNATURE_MISMATCH` 拒绝；release 缺少显式摘要时构建预检查按预期失败；Debug APK 公开证书与 build-generated 允许值格式正确且一致；仓库敏感文件扫描无匹配。真实大麦不属于阶段 01 验收，本轮没有对其页面执行读取、输入或点击。

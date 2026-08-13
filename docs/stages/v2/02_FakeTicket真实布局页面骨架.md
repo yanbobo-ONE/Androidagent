@@ -1,6 +1,6 @@
 # 阶段 02：FakeTicket 真实布局页面骨架
 
-- 状态：`REVALIDATION_REQUIRED`
+- 状态：`READY`
 - 前置：阶段 01 `VERIFIED`
 
 ## 目标
